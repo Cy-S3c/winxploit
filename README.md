@@ -160,16 +160,16 @@ For the full architecture breakdown, see the
 
 | Guide                                                   | Description                          |
 |---------------------------------------------------------|--------------------------------------|
-| [Installation](https://Cy-S3c.github.io/Winxploit/installation)         | Requirements, pip install, Docker      |
-| [Getting Started](https://Cy-S3c.github.io/Winxploit/getting-started)   | First launch, workspaces, connections  |
-| [Commands](https://Cy-S3c.github.io/Winxploit/commands)                 | Full console command reference         |
-| [Modules](https://Cy-S3c.github.io/Winxploit/modules)                   | All 150+ modules by category           |
-| [Transports](https://Cy-S3c.github.io/Winxploit/transports)             | Protocol capabilities & auth methods   |
-| [OPSEC Engine](https://Cy-S3c.github.io/Winxploit/opsec)                | OPSEC profiles and best practices      |
-| [Attack Workflows](https://Cy-S3c.github.io/Winxploit/attack-workflows) | Step-by-step engagement chains         |
-| [REST API](https://Cy-S3c.github.io/Winxploit/api)                      | API endpoints and WebSocket streaming  |
-| [Docker](https://Cy-S3c.github.io/Winxploit/docker)                     | Docker Compose deployment              |
-| [Contributing](https://Cy-S3c.github.io/Winxploit/contributing)         | Development setup and PR guidelines    |
+| [Installation](https://Cy-S3c.github.io/winxploit/installation)         | Requirements, pip install, Docker      |
+| [Getting Started](https://Cy-S3c.github.io/winxploit/getting-started)   | First launch, workspaces, connections  |
+| [Commands](https://Cy-S3c.github.io/winxploit/commands)                 | Full console command reference         |
+| [Modules](https://Cy-S3c.github.io/winxploit/modules)                   | All 150+ modules by category           |
+| [Transports](https://Cy-S3c.github.io/winxploit/transports)             | Protocol capabilities & auth methods   |
+| [OPSEC Engine](https://Cy-S3c.github.io/winxploit/opsec)                | OPSEC profiles and best practices      |
+| [Attack Workflows](https://Cy-S3c.github.io/winxploit/attack-workflows) | Step-by-step engagement chains         |
+| [REST API](https://Cy-S3c.github.io/winxploit/api)                      | API endpoints and WebSocket streaming  |
+| [Docker](https://Cy-S3c.github.io/winxploit/docker)                     | Docker Compose deployment              |
+| [Contributing](https://Cy-S3c.github.io/winxploit/contributing)         | Development setup and PR guidelines    |
 
 ---
 
