@@ -1,0 +1,1324 @@
+{
+    "metadata": {
+        "version": "2.0.0",
+        "last_updated": "2026-02-16",
+        "total_cves": 65,
+        "description": "Winxploit Windows Privilege Escalation CVE Database"
+    },
+    "cves": [
+        {
+            "cve_id": "CVE-2021-1732",
+            "title": "Win32k Elevation of Privilege Vulnerability",
+            "description": "A local privilege escalation vulnerability in Win32k caused by an out-of-bounds write in win32kfull!xxxCreateWindowEx. An attacker with low-privileged code execution can leverage this to gain SYSTEM privileges by corrupting tagWND objects in kernel memory.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1803", "Windows 10 1809", "Windows 10 1909", "Windows 10 2004", "Windows 10 20H2", "Windows Server 2019"],
+            "affected_builds": ["10.0.17134", "10.0.17763", "10.0.18363", "10.0.19041", "10.0.19042"],
+            "fixed_in_kb": "KB4601315",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/win32k",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-1732",
+                "https://github.com/KaLendsi/CVE-2021-1732-Exploit"
+            ],
+            "date_published": "2021-02-09"
+        },
+        {
+            "cve_id": "CVE-2021-1675",
+            "title": "Windows Print Spooler Remote Code Execution (PrintNightmare LPE)",
+            "description": "A local privilege escalation vulnerability in the Windows Print Spooler service. By loading a malicious DLL via AddPrinterDriverEx, a low-privileged user can achieve SYSTEM-level code execution. Part of the PrintNightmare family of vulnerabilities.",
+            "severity": "Critical",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 7", "Windows 8.1", "Windows 10", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019"],
+            "affected_builds": ["6.1.7601", "6.3.9600", "10.0.14393", "10.0.17763", "10.0.18363", "10.0.19041", "10.0.19042", "10.0.19043"],
+            "fixed_in_kb": "KB5003637",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/spooler/printnightmare",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-1675",
+                "https://github.com/calebstewart/CVE-2021-1675"
+            ],
+            "date_published": "2021-06-08"
+        },
+        {
+            "cve_id": "CVE-2021-34527",
+            "title": "Windows Print Spooler Remote Code Execution (PrintNightmare RCE)",
+            "description": "A critical remote code execution and local privilege escalation vulnerability in the Windows Print Spooler service. An authenticated attacker can call RpcAddPrinterDriverEx to load a malicious DLL, achieving SYSTEM privileges. This is the RCE variant of PrintNightmare.",
+            "severity": "Critical",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 7", "Windows 8.1", "Windows 10", "Windows 11", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["6.1.7601", "6.3.9600", "10.0.14393", "10.0.17763", "10.0.18363", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.20348"],
+            "fixed_in_kb": "KB5004945",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/spooler/printnightmare",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-34527",
+                "https://github.com/cube0x0/CVE-2021-1675"
+            ],
+            "date_published": "2021-07-01"
+        },
+        {
+            "cve_id": "CVE-2021-31956",
+            "title": "Windows NTFS Elevation of Privilege Vulnerability",
+            "description": "A heap-based buffer overflow in the Windows NTFS kernel driver (ntfs.sys) triggered via NtQueryInformationFile. By crafting specially formatted NTFS metadata, an attacker can corrupt adjacent pool allocations and achieve arbitrary kernel read/write, escalating to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 1909", "Windows 10 2004", "Windows 10 20H2", "Windows 10 21H1", "Windows Server 2019"],
+            "affected_builds": ["10.0.17763", "10.0.18363", "10.0.19041", "10.0.19042", "10.0.19043"],
+            "fixed_in_kb": "KB5003637",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/ntfs_overflow",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-31956",
+                "https://securelist.com/puzzlemaker-chrome-zero-day-exploit-chain/102771/"
+            ],
+            "date_published": "2021-06-08"
+        },
+        {
+            "cve_id": "CVE-2021-36942",
+            "title": "Windows LSA Spoofing Vulnerability (PetitPotam)",
+            "description": "An NTLM relay vulnerability in the Windows LSA (LSARPC) service. An unauthenticated attacker can coerce a domain controller to authenticate to an attacker-controlled server using NTLM via the EfsRpcOpenFileRaw API, enabling relay to AD CS for domain compromise.",
+            "severity": "Important",
+            "cvss_score": 7.5,
+            "affected_products": ["Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["6.1.7601", "6.2.9200", "6.3.9600", "10.0.14393", "10.0.17763", "10.0.20348"],
+            "fixed_in_kb": "KB5005565",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/coercion/petitpotam",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-36942",
+                "https://github.com/topotam/PetitPotam"
+            ],
+            "date_published": "2021-08-10"
+        },
+        {
+            "cve_id": "CVE-2021-40449",
+            "title": "Win32k Elevation of Privilege Vulnerability (MysterySnail)",
+            "description": "A use-after-free vulnerability in the Win32k kernel driver triggered through NtGdiResetDC. Exploitation allows kernel memory corruption leading to arbitrary code execution as SYSTEM. Exploited in the wild by the MysterySnail APT campaign.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 7", "Windows 8.1", "Windows 10", "Windows 11", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["6.1.7601", "6.3.9600", "10.0.14393", "10.0.17763", "10.0.18363", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5006670",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/win32k",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-40449",
+                "https://securelist.com/mysterysnail-attacks-with-windows-zero-day/104509/"
+            ],
+            "date_published": "2021-10-12"
+        },
+        {
+            "cve_id": "CVE-2021-34484",
+            "title": "Windows User Profile Service Elevation of Privilege",
+            "description": "A directory junction vulnerability in the Windows User Profile Service (profext.dll). By creating a junction between user-controlled directories, a low-privileged user can trick the service into writing to arbitrary locations, achieving local privilege escalation.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5004237",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/profext",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-34484",
+                "https://github.com/klinix5/ProfSvcLPE"
+            ],
+            "date_published": "2021-08-10"
+        },
+        {
+            "cve_id": "CVE-2021-36934",
+            "title": "Windows Elevation of Privilege Vulnerability (HiveNightmare/SeriousSAM)",
+            "description": "Overly permissive ACLs on SAM, SYSTEM, and SECURITY registry hive shadow copies allow any authenticated user to read sensitive credential data including password hashes from Volume Shadow Copies, enabling offline credential extraction.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 1903", "Windows 10 1909", "Windows 10 2004", "Windows 10 20H2", "Windows 10 21H1"],
+            "affected_builds": ["10.0.17763", "10.0.18362", "10.0.18363", "10.0.19041", "10.0.19042", "10.0.19043"],
+            "fixed_in_kb": "KB5004237",
+            "exploit_available": true,
+            "exploit_type": "registry",
+            "winxploit_module": "escalate/registry/hivenightmare",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-36934",
+                "https://github.com/GossiTheDog/HiveNightmare"
+            ],
+            "date_published": "2021-07-20"
+        },
+        {
+            "cve_id": "CVE-2022-21882",
+            "title": "Win32k Elevation of Privilege Vulnerability",
+            "description": "A type-confusion vulnerability in the Win32k kernel driver caused by improper validation of user-mode callback return values. Exploitation allows kernel-mode code execution through manipulation of window object attributes, escalating privileges to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10 1809", "Windows 10 1909", "Windows 10 2004", "Windows 10 20H2", "Windows 10 21H1", "Windows 10 21H2", "Windows 11 21H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.18363", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5009543",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/win32k",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-21882",
+                "https://github.com/KaLendsi/CVE-2022-21882"
+            ],
+            "date_published": "2022-01-11"
+        },
+        {
+            "cve_id": "CVE-2022-21999",
+            "title": "Windows Print Spooler Elevation of Privilege Vulnerability",
+            "description": "A local privilege escalation vulnerability in the Windows Print Spooler service. An attacker can bypass the SpoolDirectory security check by exploiting a TOCTOU race condition when creating printer port directories, enabling arbitrary file write as SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5010342",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/spooler/spooldir",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-21999"
+            ],
+            "date_published": "2022-02-08"
+        },
+        {
+            "cve_id": "CVE-2022-24521",
+            "title": "Windows Common Log File System Driver Elevation of Privilege",
+            "description": "A type-confusion vulnerability in the Windows CLFS (Common Log File System) kernel driver. Crafted BLF metadata corrupts in-memory CLFS structures, allowing arbitrary kernel memory write and subsequent privilege escalation to SYSTEM. Exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5012170",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/clfs",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-24521"
+            ],
+            "date_published": "2022-04-12"
+        },
+        {
+            "cve_id": "CVE-2022-26923",
+            "title": "Active Directory Domain Services Elevation of Privilege (Certifried)",
+            "description": "A privilege escalation vulnerability in Active Directory Certificate Services. A low-privileged user can manipulate the dNSHostName attribute of a machine account to impersonate a domain controller and request a certificate for it, enabling full domain compromise via ADCS ESC8.",
+            "severity": "Critical",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["6.2.9200", "6.3.9600", "10.0.14393", "10.0.17763", "10.0.20348"],
+            "fixed_in_kb": "KB5013941",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/adcs/certifried",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-26923",
+                "https://research.ifcr.dk/certifried-active-directory-domain-privilege-escalation-cve-2022-26923-9e098fe298f4"
+            ],
+            "date_published": "2022-05-10"
+        },
+        {
+            "cve_id": "CVE-2022-26925",
+            "title": "Windows LSA Spoofing Vulnerability (PetitPotam Variant)",
+            "description": "An NTLM relay spoofing vulnerability in Windows LSA. An unauthenticated attacker can coerce NTLM authentication from a domain controller and relay it to Active Directory Certificate Services or other services. This is an updated variant of the PetitPotam attack (CVE-2021-36942).",
+            "severity": "Important",
+            "cvss_score": 8.1,
+            "affected_products": ["Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["6.2.9200", "6.3.9600", "10.0.14393", "10.0.17763", "10.0.20348"],
+            "fixed_in_kb": "KB5013941",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/coercion/petitpotam",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-26925"
+            ],
+            "date_published": "2022-05-10"
+        },
+        {
+            "cve_id": "CVE-2022-30206",
+            "title": "Windows Print Spooler Elevation of Privilege Vulnerability",
+            "description": "A local privilege escalation in the Windows Print Spooler service caused by improper privilege management when handling print driver installations. A local attacker can abuse the spooler service to load an arbitrary DLL as SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5015807",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/spooler/driver_load",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-30206"
+            ],
+            "date_published": "2022-07-12"
+        },
+        {
+            "cve_id": "CVE-2022-37969",
+            "title": "Windows Common Log File System Driver Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the CLFS driver that allows kernel memory corruption through malformed BLF base log files. Successful exploitation results in SYSTEM-level code execution. Exploited in the wild by multiple threat actors.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5017308",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/clfs",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-37969"
+            ],
+            "date_published": "2022-09-13"
+        },
+        {
+            "cve_id": "CVE-2022-34718",
+            "title": "Windows TCP/IP Remote Code Execution Vulnerability",
+            "description": "A remote code execution vulnerability in the Windows TCP/IP stack when processing IPv6 packets with IPSec enabled. An unauthenticated attacker can send specially crafted IPv6 packets to trigger a buffer overflow in tcpip.sys, achieving kernel code execution.",
+            "severity": "Critical",
+            "cvss_score": 9.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5017308",
+            "exploit_available": false,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/tcpip",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-34718"
+            ],
+            "date_published": "2022-09-13"
+        },
+        {
+            "cve_id": "CVE-2022-41073",
+            "title": "Windows Print Spooler Elevation of Privilege Vulnerability",
+            "description": "A local privilege escalation vulnerability in the Windows Print Spooler service allowing SYSTEM code execution through abuse of the printer driver installation mechanism. Actively exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5019959",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/spooler/driver_load",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-41073"
+            ],
+            "date_published": "2022-11-08"
+        },
+        {
+            "cve_id": "CVE-2022-41125",
+            "title": "Windows CNG Key Isolation Service Elevation of Privilege",
+            "description": "A heap-based buffer overflow in the Windows CNG Key Isolation Service (keyiso.dll) that allows local privilege escalation. A local attacker can send crafted requests to the CNG service to trigger memory corruption and execute code as SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5019959",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/cng_keyiso",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-41125"
+            ],
+            "date_published": "2022-11-08"
+        },
+        {
+            "cve_id": "CVE-2023-21768",
+            "title": "Windows Ancillary Function Driver for WinSock Elevation of Privilege",
+            "description": "A race condition in the Windows Ancillary Function Driver (afd.sys) allows local privilege escalation. By exploiting a TOCTOU race in AfdNotifyRemoveIoCompletion, an attacker can corrupt kernel memory and execute arbitrary code with SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 11 21H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.22000", "10.0.20348"],
+            "fixed_in_kb": "KB5022287",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/afd",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21768",
+                "https://github.com/chompie1337/Windows_LPE_AFD_CVE-2023-21768"
+            ],
+            "date_published": "2023-01-10"
+        },
+        {
+            "cve_id": "CVE-2023-23376",
+            "title": "Windows Common Log File System Driver Elevation of Privilege",
+            "description": "An out-of-bounds write vulnerability in the CLFS driver caused by improper validation of BLF file container contexts. Exploitation corrupts kernel pool allocations and enables arbitrary write primitive, leading to SYSTEM code execution. Exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5022834",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/clfs",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-23376"
+            ],
+            "date_published": "2023-02-14"
+        },
+        {
+            "cve_id": "CVE-2023-28252",
+            "title": "Windows Common Log File System Driver Elevation of Privilege",
+            "description": "A vulnerability in the CLFS driver that allows a local attacker to escalate privileges to SYSTEM by manipulating CLFS log file base block metadata. The bug enables an arbitrary kernel memory write via corrupted container context entries. Exploited in Nokoyawa ransomware attacks.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5025221",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/clfs",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-28252",
+                "https://securelist.com/nokoyawa-ransomware-attacks-with-windows-zero-day/109483/"
+            ],
+            "date_published": "2023-04-11"
+        },
+        {
+            "cve_id": "CVE-2023-29336",
+            "title": "Win32k Elevation of Privilege Vulnerability",
+            "description": "A use-after-free vulnerability in the Win32k kernel driver triggered via manipulation of window object structures. Successful exploitation allows kernel-mode code execution, enabling a local attacker to escalate from a standard user to SYSTEM. Exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows Server 2016", "Windows Server 2019"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045"],
+            "fixed_in_kb": "KB5026361",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/win32k",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-29336"
+            ],
+            "date_published": "2023-05-09"
+        },
+        {
+            "cve_id": "CVE-2023-28229",
+            "title": "Windows CNG Key Isolation Service Elevation of Privilege",
+            "description": "A race condition in the Windows CNG Key Isolation service that allows a local attacker to escalate privileges. Improper synchronization in keyiso.dll allows heap corruption during concurrent key operations, resulting in SYSTEM-level code execution.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5025221",
+            "exploit_available": false,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/cng_keyiso",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-28229"
+            ],
+            "date_published": "2023-04-11"
+        },
+        {
+            "cve_id": "CVE-2023-36874",
+            "title": "Windows Error Reporting Service Elevation of Privilege",
+            "description": "A privilege escalation vulnerability in the Windows Error Reporting (WER) service. A local attacker can abuse the WerFaultSecure.exe process to create arbitrary files with SYSTEM permissions, enabling DLL planting attacks. Requires ability to create folders and performance traces.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5028182",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/wer",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-36874"
+            ],
+            "date_published": "2023-07-11"
+        },
+        {
+            "cve_id": "CVE-2023-36802",
+            "title": "Microsoft Streaming Service Proxy Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the Microsoft Streaming Service Proxy (MSKSSRV.SYS) kernel driver. A local attacker can trigger the UAF via IOCTL requests and leverage it for arbitrary kernel memory corruption, escalating to SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5030211",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/mskssrv",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-36802"
+            ],
+            "date_published": "2023-09-12"
+        },
+        {
+            "cve_id": "CVE-2023-36723",
+            "title": "Windows Container Manager Service Elevation of Privilege",
+            "description": "An elevation of privilege vulnerability in the Windows Container Manager Service caused by improper access control checks. A local attacker can escape container isolation boundaries and execute code on the host system with elevated privileges.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5031358",
+            "exploit_available": false,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/container_mgr",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-36723"
+            ],
+            "date_published": "2023-10-10"
+        },
+        {
+            "cve_id": "CVE-2023-36003",
+            "title": "XAML Diagnostics Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the XAML Diagnostics component of Windows. A low-privileged attacker can inject code into elevated XAML debugging sessions and execute arbitrary code with the privileges of the targeted process.",
+            "severity": "Important",
+            "cvss_score": 6.7,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5032190",
+            "exploit_available": false,
+            "exploit_type": "other",
+            "winxploit_module": "escalate/misc/xaml_diag",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-36003"
+            ],
+            "date_published": "2023-12-12"
+        },
+        {
+            "cve_id": "CVE-2024-21338",
+            "title": "Windows Kernel Elevation of Privilege Vulnerability (AppLocker)",
+            "description": "A local privilege escalation vulnerability in the Windows kernel (ntoskrnl.exe) via the appid.sys (AppLocker) driver. An attacker can invoke a specific IOCTL on the AppLocker driver to trigger an arbitrary kernel pointer dereference, achieving read/write primitives and SYSTEM code execution. Used by Lazarus Group.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5034763",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/applocker",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21338",
+                "https://decoded.avast.io/janvojtesek/lazarus-and-the-fudmodule-rootkit-beyond-byovd-with-an-admin-to-kernel-zero-day/"
+            ],
+            "date_published": "2024-02-13"
+        },
+        {
+            "cve_id": "CVE-2024-21345",
+            "title": "Windows Kernel Elevation of Privilege Vulnerability",
+            "description": "An information disclosure leading to elevation of privilege vulnerability in the Windows kernel. Improper memory management in kernel syscall handling allows a local attacker to leak kernel addresses and combine with other primitives to achieve SYSTEM-level code execution.",
+            "severity": "Important",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5034763",
+            "exploit_available": false,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/ntoskrnl",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21345"
+            ],
+            "date_published": "2024-02-13"
+        },
+        {
+            "cve_id": "CVE-2024-26229",
+            "title": "Windows CSC Service Elevation of Privilege Vulnerability",
+            "description": "A heap-based buffer overflow in the Windows Client-Side Caching (CSC) service driver (csc.sys). A local attacker can send crafted IOCTL requests to the CSC driver, triggering a buffer overflow that corrupts adjacent memory and enables kernel code execution as SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5036892",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/csc",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-26229",
+                "https://github.com/variantC/CVE-2024-26229"
+            ],
+            "date_published": "2024-04-09"
+        },
+        {
+            "cve_id": "CVE-2024-30051",
+            "title": "Windows DWM Core Library Elevation of Privilege Vulnerability",
+            "description": "A heap-based buffer overflow in the Windows Desktop Window Manager (DWM) core library (dwmcore.dll). A local attacker can exploit this to corrupt heap metadata and achieve arbitrary code execution with SYSTEM privileges. Exploited in QakBot malware campaigns.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5037765",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/dwm",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-30051",
+                "https://securelist.com/cve-2024-30051/112676/"
+            ],
+            "date_published": "2024-05-14"
+        },
+        {
+            "cve_id": "CVE-2024-30088",
+            "title": "Windows Kernel Elevation of Privilege Vulnerability (Win32k)",
+            "description": "A race condition in the Windows kernel's NtQueryInformationToken handling that enables a time-of-check to time-of-use (TOCTOU) attack. Successful exploitation allows a local attacker to corrupt kernel memory structures and escalate privileges to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5039212",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/win32k",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-30088"
+            ],
+            "date_published": "2024-06-11"
+        },
+        {
+            "cve_id": "CVE-2024-30078",
+            "title": "Windows Wi-Fi Driver Remote Code Execution Vulnerability",
+            "description": "A remote code execution vulnerability in the Windows Wi-Fi driver (nwifi.sys). An unauthenticated attacker within Wi-Fi range can send specially crafted network packets to trigger a buffer overflow in the kernel-mode Wi-Fi driver, achieving remote code execution.",
+            "severity": "Important",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5039212",
+            "exploit_available": false,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/wifi",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-30078"
+            ],
+            "date_published": "2024-06-11"
+        },
+        {
+            "cve_id": "CVE-2024-38193",
+            "title": "Windows Ancillary Function Driver for WinSock Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the Windows Ancillary Function Driver (afd.sys) for WinSock. A local attacker can trigger a UAF condition by racing AFD IOCTL calls, corrupting kernel pool memory and achieving arbitrary code execution as SYSTEM. Exploited by Lazarus Group using the FudModule rootkit.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5041571",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/afd",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38193"
+            ],
+            "date_published": "2024-08-13"
+        },
+        {
+            "cve_id": "CVE-2024-38106",
+            "title": "Windows Kernel Elevation of Privilege Vulnerability",
+            "description": "A race condition in the Windows kernel that allows a local attacker to achieve privilege escalation. The vulnerability occurs during process token manipulation, enabling an attacker to escalate from a standard user to SYSTEM. Exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5041571",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/ntoskrnl",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38106"
+            ],
+            "date_published": "2024-08-13"
+        },
+        {
+            "cve_id": "CVE-2024-38107",
+            "title": "Windows Power Dependency Coordinator Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the Windows Power Dependency Coordinator (pdc.sys) kernel component. Exploitation allows a local attacker to free a kernel object and reallocate it with controlled data, achieving arbitrary read/write in kernel memory and escalating to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5041571",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/pdc",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38107"
+            ],
+            "date_published": "2024-08-13"
+        },
+        {
+            "cve_id": "CVE-2024-38213",
+            "title": "Windows Mark of the Web Security Feature Bypass Vulnerability",
+            "description": "A security feature bypass vulnerability in the Windows Mark of the Web (MotW) mechanism. An attacker can craft files that bypass SmartScreen and MotW protections when copied from WebDAV shares, enabling execution of untrusted code without security warnings.",
+            "severity": "Moderate",
+            "cvss_score": 6.5,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5041571",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/motw_bypass",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38213"
+            ],
+            "date_published": "2024-08-13"
+        },
+        {
+            "cve_id": "CVE-2024-43461",
+            "title": "Windows MSHTML Platform Spoofing Vulnerability",
+            "description": "A spoofing vulnerability in the Windows MSHTML platform that can be chained with other vulnerabilities for privilege escalation. An attacker can use specially crafted URLs to bypass security prompts and execute arbitrary code with the current user's privileges.",
+            "severity": "Important",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5043050",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/mshtml_spoof",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-43461"
+            ],
+            "date_published": "2024-09-10"
+        },
+        {
+            "cve_id": "CVE-2024-43572",
+            "title": "Microsoft Management Console Remote Code Execution Vulnerability",
+            "description": "A remote code execution vulnerability in the Microsoft Management Console (mmc.exe). An attacker can craft a malicious MSC file that, when opened, exploits a flaw in how MMC processes snap-in configurations to execute arbitrary code with the privileges of the user.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5044273",
+            "exploit_available": true,
+            "exploit_type": "other",
+            "winxploit_module": "escalate/misc/mmc_rce",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-43572"
+            ],
+            "date_published": "2024-10-08"
+        },
+        {
+            "cve_id": "CVE-2024-43573",
+            "title": "Windows MSHTML Platform Spoofing Vulnerability",
+            "description": "A spoofing vulnerability in the Windows MSHTML platform. By exploiting improper URL validation in the MSHTML engine, an attacker can craft web content that bypasses security zone restrictions and executes scripts or code in a more privileged context.",
+            "severity": "Moderate",
+            "cvss_score": 6.5,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5044273",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/mshtml_spoof",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-43573"
+            ],
+            "date_published": "2024-10-08"
+        },
+        {
+            "cve_id": "CVE-2024-49138",
+            "title": "Windows Common Log File System Driver Elevation of Privilege",
+            "description": "A heap-based buffer overflow in the CLFS kernel driver triggered by manipulating BLF log file metadata. An attacker can corrupt kernel pool allocations and achieve an arbitrary write primitive, enabling escalation from standard user to SYSTEM. Actively exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5048652",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/clfs",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-49138"
+            ],
+            "date_published": "2024-12-10"
+        },
+        {
+            "cve_id": "CVE-2024-49039",
+            "title": "Windows Task Scheduler Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Windows Task Scheduler service. A local attacker can abuse improper access control in scheduled task creation to execute arbitrary code with SYSTEM privileges by manipulating task XML definitions and trigger conditions.",
+            "severity": "Important",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5046612",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/scheduled/task_scheduler",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-49039"
+            ],
+            "date_published": "2024-11-12"
+        },
+        {
+            "cve_id": "CVE-2024-30090",
+            "title": "Microsoft Streaming Service Elevation of Privilege Vulnerability",
+            "description": "A type confusion vulnerability in the Microsoft Streaming Service kernel driver (MSKSSRV.SYS). An attacker can exploit this via specially crafted IOCTL calls to achieve kernel code execution, escalating privileges from a standard user to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5039212",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/mskssrv",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-30090"
+            ],
+            "date_published": "2024-06-11"
+        },
+        {
+            "cve_id": "CVE-2024-21302",
+            "title": "Windows Secure Kernel Mode Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in Windows Secure Kernel Mode that allows an attacker with admin privileges to downgrade critical OS components. This 'Windows Downdate' attack can revert patched kernel binaries to vulnerable versions, bypassing VBS and Credential Guard protections.",
+            "severity": "Important",
+            "cvss_score": 6.7,
+            "affected_products": ["Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5041571",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/downdate",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21302",
+                "https://www.safebreach.com/blog/downfall-exploiting-windows-updates/"
+            ],
+            "date_published": "2024-08-07"
+        },
+        {
+            "cve_id": "CVE-2024-37088",
+            "title": "Windows Hyper-V Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in Windows Hyper-V. A guest VM attacker can exploit improper input validation in the Hyper-V VMBus channel to escape the VM sandbox and execute code on the host system with SYSTEM privileges.",
+            "severity": "Critical",
+            "cvss_score": 8.1,
+            "affected_products": ["Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5039212",
+            "exploit_available": false,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/hyperv",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-37088"
+            ],
+            "date_published": "2024-06-11"
+        },
+        {
+            "cve_id": "CVE-2025-29824",
+            "title": "Windows Common Log File System Driver Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the Windows CLFS kernel driver. Exploitation of this UAF via crafted BLF log files allows kernel pool corruption and an arbitrary write primitive, enabling escalation from any local user to SYSTEM. Exploited in the wild by ransomware operators.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5055518",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/clfs",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-29824"
+            ],
+            "date_published": "2025-04-08"
+        },
+        {
+            "cve_id": "CVE-2025-32709",
+            "title": "Windows Ancillary Function Driver for WinSock Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the Windows Ancillary Function Driver (afd.sys) for WinSock. A local attacker can exploit this UAF condition through specially crafted socket operations to achieve kernel code execution and escalate privileges to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5058379",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/afd",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-32709"
+            ],
+            "date_published": "2025-05-13"
+        },
+        {
+            "cve_id": "CVE-2025-24983",
+            "title": "Windows Win32 Kernel Subsystem Elevation of Privilege",
+            "description": "A use-after-free vulnerability in the Win32 kernel subsystem. By racing specific window message operations, a local attacker can trigger a UAF that corrupts kernel memory, enabling arbitrary code execution with SYSTEM privileges. Exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/win32k",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24983"
+            ],
+            "date_published": "2025-03-11"
+        },
+        {
+            "cve_id": "CVE-2025-24984",
+            "title": "Windows NTFS Information Disclosure Vulnerability",
+            "description": "An information disclosure vulnerability in the Windows NTFS driver that allows a local attacker to read portions of kernel heap memory. This can be chained with other privilege escalation vulnerabilities to bypass KASLR and achieve reliable kernel exploitation.",
+            "severity": "Important",
+            "cvss_score": 4.6,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/ntfs_infoleak",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24984"
+            ],
+            "date_published": "2025-03-11"
+        },
+        {
+            "cve_id": "CVE-2025-24985",
+            "title": "Windows Fast FAT File System Driver Remote Code Execution",
+            "description": "An integer overflow vulnerability in the Windows Fast FAT file system driver (fastfat.sys). By mounting a specially crafted FAT-formatted USB device or VHD image, an attacker can trigger a heap overflow in kernel mode, enabling code execution with SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 6.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/fastfat",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24985"
+            ],
+            "date_published": "2025-03-11"
+        },
+        {
+            "cve_id": "CVE-2025-24991",
+            "title": "Windows NTFS Information Disclosure Vulnerability",
+            "description": "An out-of-bounds read vulnerability in the Windows NTFS driver. A local attacker can leak sensitive kernel memory by crafting a malicious NTFS volume, enabling KASLR bypass and information gathering for chained exploitation.",
+            "severity": "Important",
+            "cvss_score": 5.5,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/ntfs_infoleak",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24991"
+            ],
+            "date_published": "2025-03-11"
+        },
+        {
+            "cve_id": "CVE-2025-24993",
+            "title": "Windows NTFS Remote Code Execution Vulnerability",
+            "description": "A heap-based buffer overflow in the Windows NTFS driver triggered by mounting a specially crafted NTFS volume. Successful exploitation achieves kernel-mode code execution, enabling a local attacker to escalate privileges to SYSTEM.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/ntfs_overflow",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24993"
+            ],
+            "date_published": "2025-03-11"
+        },
+        {
+            "cve_id": "CVE-2025-21418",
+            "title": "Windows Ancillary Function Driver for WinSock Elevation of Privilege",
+            "description": "A buffer overflow vulnerability in the Windows AFD.sys driver. A local attacker can send specially crafted socket operations to trigger a kernel buffer overflow, enabling arbitrary code execution with SYSTEM privileges. Actively exploited in the wild.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5051974",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/afd",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-21418"
+            ],
+            "date_published": "2025-02-11"
+        },
+        {
+            "cve_id": "CVE-2025-21391",
+            "title": "Windows Storage Elevation of Privilege Vulnerability",
+            "description": "A link following vulnerability in the Windows Storage component. A local attacker can create symbolic links that cause the storage service to delete arbitrary files with SYSTEM privileges. This can be leveraged for privilege escalation via DLL planting in system directories.",
+            "severity": "Important",
+            "cvss_score": 7.1,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5051974",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/storage_lpe",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-21391"
+            ],
+            "date_published": "2025-02-11"
+        },
+        {
+            "cve_id": "CVE-2020-0787",
+            "title": "Windows Background Intelligent Transfer Service Elevation of Privilege",
+            "description": "An arbitrary file move vulnerability in the Windows Background Intelligent Transfer Service (BITS). A local attacker can abuse BITS job handling to move arbitrary files with SYSTEM privileges using hard links and junctions, enabling DLL hijacking and privilege escalation.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 7", "Windows 8.1", "Windows 10", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019"],
+            "affected_builds": ["6.1.7601", "6.3.9600", "10.0.14393", "10.0.17134", "10.0.17763", "10.0.18362", "10.0.18363"],
+            "fixed_in_kb": "KB4540670",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/bits",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0787",
+                "https://github.com/cbwang505/CVE-2020-0787-EXP-ALL-WINDOWS-VERSION"
+            ],
+            "date_published": "2020-03-10"
+        },
+        {
+            "cve_id": "CVE-2020-1472",
+            "title": "Netlogon Elevation of Privilege Vulnerability (Zerologon)",
+            "description": "A critical privilege escalation vulnerability in the Netlogon Remote Protocol (MS-NRPC). Due to a flaw in the AES-CFB8 implementation of the Netlogon cryptographic protocol, an unauthenticated attacker can establish a Netlogon secure channel with a domain controller using a zero IV, resetting the DC machine account password and gaining full domain compromise.",
+            "severity": "Critical",
+            "cvss_score": 10.0,
+            "affected_products": ["Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019"],
+            "affected_builds": ["6.1.7601", "6.2.9200", "6.3.9600", "10.0.14393", "10.0.17763"],
+            "fixed_in_kb": "KB4571694",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/ad/zerologon",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-1472",
+                "https://github.com/SecuraBV/CVE-2020-1472"
+            ],
+            "date_published": "2020-08-11"
+        },
+        {
+            "cve_id": "CVE-2020-1048",
+            "title": "Windows Print Spooler Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Windows Print Spooler service. A local attacker can add a printer port pointing to a file path, causing the spooler service to write arbitrary content to that file location with SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 7", "Windows 8.1", "Windows 10", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019"],
+            "affected_builds": ["6.1.7601", "6.3.9600", "10.0.14393", "10.0.17134", "10.0.17763", "10.0.18362", "10.0.18363", "10.0.19041"],
+            "fixed_in_kb": "KB4556799",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/spooler/port_write",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-1048",
+                "https://github.com/ionescu007/faxhell"
+            ],
+            "date_published": "2020-05-12"
+        },
+        {
+            "cve_id": "CVE-2020-0796",
+            "title": "Windows SMBv3 Client/Server Remote Code Execution (SMBGhost)",
+            "description": "A buffer overflow vulnerability in the Microsoft SMBv3 protocol handler (srv2.sys) caused by improper handling of compressed data. An unauthenticated attacker can send a specially crafted SMBv3 packet to trigger a buffer overflow in the kernel, enabling remote code execution or local privilege escalation.",
+            "severity": "Critical",
+            "cvss_score": 10.0,
+            "affected_products": ["Windows 10 1903", "Windows 10 1909", "Windows Server 1903", "Windows Server 1909"],
+            "affected_builds": ["10.0.18362", "10.0.18363"],
+            "fixed_in_kb": "KB4551762",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/smbghost",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0796",
+                "https://github.com/danigargu/CVE-2020-0796"
+            ],
+            "date_published": "2020-03-10"
+        },
+        {
+            "cve_id": "CVE-2021-43883",
+            "title": "Windows Installer Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Windows Installer service (msiexec.exe). A local attacker can abuse the installer service repair functionality to execute arbitrary code with SYSTEM privileges by creating a junction point during the repair process.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5008212",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/installer",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-43883"
+            ],
+            "date_published": "2021-12-14"
+        },
+        {
+            "cve_id": "CVE-2021-41379",
+            "title": "Windows Installer Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Windows Installer service. The initial patch was bypassed, and the researcher published a working LPE exploit that abuses the installer service DACL handling to overwrite arbitrary files with attacker-controlled content, achieving SYSTEM code execution.",
+            "severity": "Important",
+            "cvss_score": 5.5,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5007186",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/installer",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-41379",
+                "https://github.com/klinix5/InstallerFileTakeOver"
+            ],
+            "date_published": "2021-11-09"
+        },
+        {
+            "cve_id": "CVE-2022-44698",
+            "title": "Windows SmartScreen Security Feature Bypass Vulnerability",
+            "description": "A security feature bypass vulnerability in Windows SmartScreen. An attacker can craft a malicious file that evades Mark of the Web protections, bypassing SmartScreen and Windows Security warning dialogs to execute untrusted code without prompting the user.",
+            "severity": "Moderate",
+            "cvss_score": 5.4,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5021233",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/smartscreen_bypass",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-44698"
+            ],
+            "date_published": "2022-12-13"
+        },
+        {
+            "cve_id": "CVE-2023-36884",
+            "title": "Windows Search Remote Code Execution Vulnerability",
+            "description": "A remote code execution vulnerability exploitable through specially crafted Office documents. An attacker can bypass Mark of the Web protections and achieve code execution without security prompts. Exploited in the wild by the Storm-0978 (RomCom) threat actor.",
+            "severity": "Important",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5029244",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/motw_bypass",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-36884"
+            ],
+            "date_published": "2023-07-11"
+        },
+        {
+            "cve_id": "CVE-2022-26904",
+            "title": "Windows User Profile Service Elevation of Privilege",
+            "description": "A race condition in the Windows User Profile Service that allows local privilege escalation. A local attacker can exploit the TOCTOU race during user profile loading to redirect profile directory operations and write to arbitrary locations with SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.20348", "10.0.22000"],
+            "fixed_in_kb": "KB5012170",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/profext",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-26904"
+            ],
+            "date_published": "2022-04-12"
+        },
+        {
+            "cve_id": "CVE-2023-21674",
+            "title": "Windows Advanced Local Procedure Call Elevation of Privilege",
+            "description": "A vulnerability in the Windows ALPC (Advanced Local Procedure Call) subsystem that enables sandbox escape and kernel privilege escalation. An attacker who has already achieved code execution in a sandboxed process (e.g., browser) can escape the sandbox and execute code with SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 8.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5022282",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/alpc",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21674"
+            ],
+            "date_published": "2023-01-10"
+        },
+        {
+            "cve_id": "CVE-2023-21752",
+            "title": "Windows Backup Service Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Windows Backup Service (sdrsvc.dll). A local attacker can exploit the service by creating directory junctions that cause the backup service to write to arbitrary file system locations with SYSTEM privileges.",
+            "severity": "Important",
+            "cvss_score": 7.1,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5022282",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/backup",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21752"
+            ],
+            "date_published": "2023-01-10"
+        },
+        {
+            "cve_id": "CVE-2024-20656",
+            "title": "Visual Studio Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Visual Studio installer and update service. A local attacker can exploit improper file handling during VS updates to place a malicious DLL that gets loaded by the elevated installer process, achieving SYSTEM-level code execution.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5034127",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/dll_hijack",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-20656"
+            ],
+            "date_published": "2024-01-09"
+        },
+        {
+            "cve_id": "CVE-2022-41091",
+            "title": "Windows Mark of the Web Security Feature Bypass",
+            "description": "A security feature bypass vulnerability in Windows Mark of the Web. An attacker can craft files within ZIP archives that, when extracted, do not retain the MotW flag, bypassing SmartScreen and other security checks to execute untrusted code without warnings.",
+            "severity": "Moderate",
+            "cvss_score": 5.4,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19041", "10.0.19042", "10.0.19043", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621"],
+            "fixed_in_kb": "KB5019959",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/motw_bypass",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-41091"
+            ],
+            "date_published": "2022-11-08"
+        },
+        {
+            "cve_id": "CVE-2024-30085",
+            "title": "Windows Cloud Files Mini Filter Driver Elevation of Privilege",
+            "description": "A heap-based buffer overflow in the Windows Cloud Files Mini Filter Driver (cldflt.sys). A local attacker can trigger the overflow through specially crafted reparse point operations, corrupting kernel pool memory and achieving SYSTEM-level code execution.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows Server 2022"],
+            "affected_builds": ["10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5039212",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/cldflt",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-30085"
+            ],
+            "date_published": "2024-06-11"
+        },
+        {
+            "cve_id": "CVE-2024-38014",
+            "title": "Windows Installer Elevation of Privilege Vulnerability",
+            "description": "A privilege escalation vulnerability in the Windows Installer service. During MSI installation repair operations, a race condition allows a local attacker to replace files with junction points, causing the installer to write attacker-controlled content to privileged locations.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 10 1809", "Windows 10 21H2", "Windows 10 22H2", "Windows 11 21H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5043050",
+            "exploit_available": true,
+            "exploit_type": "service",
+            "winxploit_module": "escalate/service/installer",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38014"
+            ],
+            "date_published": "2024-09-10"
+        },
+        {
+            "cve_id": "CVE-2023-35628",
+            "title": "Windows MSHTML Platform Remote Code Execution",
+            "description": "A remote code execution vulnerability in the Windows MSHTML platform. An attacker can send specially crafted email messages that, when processed by Outlook's preview pane, trigger a memory corruption in the MSHTML rendering engine without user interaction.",
+            "severity": "Critical",
+            "cvss_score": 8.1,
+            "affected_products": ["Windows 10", "Windows 11", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.19044", "10.0.19045", "10.0.20348", "10.0.22000", "10.0.22621", "10.0.22631"],
+            "fixed_in_kb": "KB5032190",
+            "exploit_available": false,
+            "exploit_type": "other",
+            "winxploit_module": "escalate/misc/mshtml_rce",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-35628"
+            ],
+            "date_published": "2023-12-12"
+        },
+        {
+            "cve_id": "CVE-2024-49019",
+            "title": "Active Directory Certificate Services Elevation of Privilege",
+            "description": "A privilege escalation vulnerability in Active Directory Certificate Services (ADCS). An attacker can abuse misconfigured certificate templates with overly permissive enrollment permissions to request certificates that grant elevated privileges, similar to ESC1/ESC4 attack patterns.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["6.3.9600", "10.0.14393", "10.0.17763", "10.0.20348", "10.0.26100"],
+            "fixed_in_kb": "KB5046612",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/adcs/esc_template",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-49019"
+            ],
+            "date_published": "2024-11-12"
+        },
+        {
+            "cve_id": "CVE-2024-49113",
+            "title": "Windows Lightweight Directory Access Protocol (LDAP) Denial of Service",
+            "description": "A denial of service vulnerability in the Windows LDAP client. A remote attacker can send crafted LDAP referral responses that cause the LDAP client to crash, disrupting Active Directory operations. Can be chained with other LDAP vulnerabilities for remote code execution.",
+            "severity": "Important",
+            "cvss_score": 7.5,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5048652",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/ad/ldap_nightmare",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-49113"
+            ],
+            "date_published": "2024-12-10"
+        },
+        {
+            "cve_id": "CVE-2024-49112",
+            "title": "Windows LDAP Remote Code Execution Vulnerability",
+            "description": "A critical remote code execution vulnerability in the Windows LDAP service. A remote unauthenticated attacker can send specially crafted LDAP calls to trigger an integer overflow in the LDAP service, achieving remote code execution on domain controllers.",
+            "severity": "Critical",
+            "cvss_score": 9.8,
+            "affected_products": ["Windows Server 2016", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.14393", "10.0.17763", "10.0.20348", "10.0.26100"],
+            "fixed_in_kb": "KB5048652",
+            "exploit_available": false,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/ad/ldap_rce",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-49112"
+            ],
+            "date_published": "2024-12-10"
+        },
+        {
+            "cve_id": "CVE-2020-17087",
+            "title": "Windows Kernel Local Elevation of Privilege Vulnerability",
+            "description": "An integer overflow in the Windows Kernel Cryptography Driver (cng.sys) triggered through a specially crafted IOCTL call. Successful exploitation corrupts kernel pool memory and allows arbitrary code execution as SYSTEM. Used as a sandbox escape in Chrome exploit chains.",
+            "severity": "Important",
+            "cvss_score": 7.8,
+            "affected_products": ["Windows 7", "Windows 8.1", "Windows 10", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019"],
+            "affected_builds": ["6.1.7601", "6.3.9600", "10.0.14393", "10.0.17134", "10.0.17763", "10.0.18362", "10.0.18363", "10.0.19041", "10.0.19042"],
+            "fixed_in_kb": "KB4586786",
+            "exploit_available": true,
+            "exploit_type": "kernel",
+            "winxploit_module": "escalate/kernel/cng",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-17087",
+                "https://bugs.chromium.org/p/project-zero/issues/detail?id=2104"
+            ],
+            "date_published": "2020-11-10"
+        },
+        {
+            "cve_id": "CVE-2025-26633",
+            "title": "Microsoft Management Console Security Feature Bypass",
+            "description": "A security feature bypass in the Microsoft Management Console (MMC). An attacker can craft a malicious MSC file that, when loaded, bypasses security restrictions and executes arbitrary code. Exploited in the wild by the EncryptHub threat actor.",
+            "severity": "Important",
+            "cvss_score": 7.0,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "uac",
+            "winxploit_module": "escalate/uac/mmc_bypass",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-26633"
+            ],
+            "date_published": "2025-03-11"
+        },
+        {
+            "cve_id": "CVE-2025-24054",
+            "title": "Windows NTLM Hash Disclosure Spoofing Vulnerability",
+            "description": "An NTLM hash disclosure vulnerability triggered when a user interacts with a specially crafted .library-ms file. Simply navigating to a folder containing the malicious file can leak NTLMv2 hashes to an attacker-controlled server, enabling relay or offline cracking attacks.",
+            "severity": "Important",
+            "cvss_score": 6.5,
+            "affected_products": ["Windows 10 1809", "Windows 10 22H2", "Windows 11 22H2", "Windows 11 23H2", "Windows 11 24H2", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+            "affected_builds": ["10.0.17763", "10.0.19045", "10.0.20348", "10.0.22621", "10.0.22631", "10.0.26100"],
+            "fixed_in_kb": "KB5053596",
+            "exploit_available": true,
+            "exploit_type": "ad",
+            "winxploit_module": "escalate/coercion/ntlm_leak",
+            "references": [
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24054"
+            ],
+            "date_published": "2025-03-11"
+        }
+    ]
+}

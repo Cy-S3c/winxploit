@@ -1,0 +1,57 @@
+# Version control
+.git
+.gitignore
+
+# Virtual environments
+.venv
+venv
+env
+
+# Python cache
+__pycache__
+*.py[cod]
+*.egg-info
+dist
+build
+
+# Environment and secrets
+.env
+.env.*
+credentials.json
+secrets.yaml
+
+# Documentation and research
+docs/
+*.md
+
+# Tests
+tests/
+
+# CI/CD
+.github/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Obsidian
+.obsidian/
+
+# Binaries and sensitive files
+binaries/
+*.exe
+*.dll
+*.pfx
+*.pem
+*.key
+*.ccache
+*.kirbi
+*.db
+*.sqlite
+*.log

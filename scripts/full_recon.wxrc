@@ -1,0 +1,158 @@
+# ==========================================================================
+# full_recon.wxrc - Comprehensive Reconnaissance Playbook
+# ==========================================================================
+#
+# Runs all reconnaissance modules against a target host to build a
+# complete profile before exploitation.  Designed for authorised
+# penetration testing engagements.
+#
+# Required variables:
+#   RHOST  - Target IP address or hostname
+#   RPORT  - Primary SMB port (default 445)
+#
+# Usage:
+#   winxploit > resource scripts/full_recon.wxrc
+# ==========================================================================
+
+# --- Configuration --------------------------------------------------------
+on_error continue
+set_var RPORT 445
+set_var RECON_DELAY 2
+
+echo [*] =====================================================
+echo [*]  Full Reconnaissance Playbook
+echo [*]  Target: ${RHOST}:${RPORT}
+echo [*]  Date: ${DATE}
+echo [*]  Operator: ${USER}
+echo [*] =====================================================
+
+# --- Phase 1: Network Discovery ------------------------------------------
+echo [*] Phase 1: Network Discovery
+echo [*] ---------------------------------------------------------
+
+use recon/network/port_scan
+set RHOST ${RHOST}
+set PORTS 21,22,23,25,53,80,88,135,139,389,443,445,636,1433,3268,3389,5985,5986,8080,8443
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/network/service_enum
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+# --- Phase 2: SMB Enumeration --------------------------------------------
+echo [*] Phase 2: SMB Enumeration
+echo [*] ---------------------------------------------------------
+
+use recon/smb/share_enum
+set RHOST ${RHOST}
+set RPORT ${RPORT}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/smb/session_enum
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/smb/os_discovery
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+# --- Phase 3: Active Directory Enumeration --------------------------------
+echo [*] Phase 3: Active Directory Enumeration
+echo [*] ---------------------------------------------------------
+
+use recon/ad/domain_info
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/ad/user_enum
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/ad/group_enum
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/ad/gpo_enum
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+# --- Phase 4: Service-Specific Checks ------------------------------------
+echo [*] Phase 4: Service-Specific Enumeration
+echo [*] ---------------------------------------------------------
+
+use recon/services/winrm_check
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/services/rdp_check
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+use recon/services/mssql_enum
+set RHOST ${RHOST}
+run
+back
+
+sleep ${RECON_DELAY}
+
+# --- Phase 5: Vulnerability Assessment -----------------------------------
+echo [*] Phase 5: Vulnerability Assessment
+echo [*] ---------------------------------------------------------
+
+use recon/vuln/ms17_010_check
+set RHOST ${RHOST}
+check
+back
+
+sleep ${RECON_DELAY}
+
+use recon/vuln/zerologon_check
+set RHOST ${RHOST}
+check
+back
+
+sleep ${RECON_DELAY}
+
+use recon/vuln/printnightmare_check
+set RHOST ${RHOST}
+check
+back
+
+# --- Summary --------------------------------------------------------------
+echo [*] =====================================================
+echo [*]  Reconnaissance complete
+echo [*]  Use 'show hosts' and 'show creds' to review findings
+echo [*] =====================================================

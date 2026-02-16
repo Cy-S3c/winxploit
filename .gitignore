@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Winxploit runtime
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Credentials and sensitive data
+*.pfx
+*.pem
+*.key
+*.ccache
+*.kirbi
+credentials.json
+secrets.yaml
+
+# Binaries (managed separately)
+binaries/
+*.exe
+*.dll
+*.sys
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Obsidian
+.obsidian/
+
+# Claude Code
+.claude/
+
+# Loot (engagement-specific)
+loot/
+
+# Research docs (not for distribution)
+*_Research.md
+*_PRODUCT_PLAN.md
+
+# Coverage
+coverage.xml
+
+# Docker test images
+*.tar

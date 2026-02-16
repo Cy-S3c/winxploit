@@ -1,0 +1,210 @@
+{
+    "6.0.6000": {
+        "name": "Windows Vista",
+        "codename": "Longhorn",
+        "release_date": "2007-01-30",
+        "end_of_life": true,
+        "eol_date": "2017-04-11",
+        "architecture": ["x86", "x64"]
+    },
+    "6.0.6001": {
+        "name": "Windows Vista SP1 / Windows Server 2008",
+        "codename": "Longhorn SP1",
+        "release_date": "2008-02-04",
+        "end_of_life": true,
+        "eol_date": "2020-01-14",
+        "architecture": ["x86", "x64"]
+    },
+    "6.0.6002": {
+        "name": "Windows Vista SP2 / Windows Server 2008 SP2",
+        "codename": "Longhorn SP2",
+        "release_date": "2009-04-28",
+        "end_of_life": true,
+        "eol_date": "2020-01-14",
+        "architecture": ["x86", "x64"]
+    },
+    "6.1.7600": {
+        "name": "Windows 7 / Windows Server 2008 R2",
+        "codename": "Vienna",
+        "release_date": "2009-10-22",
+        "end_of_life": true,
+        "eol_date": "2020-01-14",
+        "architecture": ["x86", "x64"]
+    },
+    "6.1.7601": {
+        "name": "Windows 7 SP1 / Windows Server 2008 R2 SP1",
+        "codename": "Vienna SP1",
+        "release_date": "2011-02-22",
+        "end_of_life": true,
+        "eol_date": "2020-01-14",
+        "architecture": ["x86", "x64"]
+    },
+    "6.2.9200": {
+        "name": "Windows 8 / Windows Server 2012",
+        "codename": "Blue",
+        "release_date": "2012-10-26",
+        "end_of_life": true,
+        "eol_date": "2023-10-10",
+        "architecture": ["x86", "x64"]
+    },
+    "6.3.9600": {
+        "name": "Windows 8.1 / Windows Server 2012 R2",
+        "codename": "Blue Update",
+        "release_date": "2013-10-17",
+        "end_of_life": true,
+        "eol_date": "2023-10-10",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.10240": {
+        "name": "Windows 10 1507",
+        "codename": "Threshold 1",
+        "release_date": "2015-07-29",
+        "end_of_life": true,
+        "eol_date": "2017-05-09",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.10586": {
+        "name": "Windows 10 1511",
+        "codename": "Threshold 2",
+        "release_date": "2015-11-10",
+        "end_of_life": true,
+        "eol_date": "2018-04-10",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.14393": {
+        "name": "Windows Server 2016 / Windows 10 1607",
+        "codename": "Redstone 1",
+        "release_date": "2016-08-02",
+        "end_of_life": false,
+        "eol_date": "2027-01-12",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.15063": {
+        "name": "Windows 10 1703",
+        "codename": "Redstone 2",
+        "release_date": "2017-04-05",
+        "end_of_life": true,
+        "eol_date": "2019-10-08",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.16299": {
+        "name": "Windows 10 1709",
+        "codename": "Redstone 3",
+        "release_date": "2017-10-17",
+        "end_of_life": true,
+        "eol_date": "2020-10-13",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.17134": {
+        "name": "Windows 10 1803",
+        "codename": "Redstone 4",
+        "release_date": "2018-04-30",
+        "end_of_life": true,
+        "eol_date": "2021-05-11",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.17763": {
+        "name": "Windows Server 2019 / Windows 10 1809",
+        "codename": "Redstone 5",
+        "release_date": "2018-11-13",
+        "end_of_life": false,
+        "eol_date": "2029-01-09",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.18362": {
+        "name": "Windows 10 1903",
+        "codename": "19H1",
+        "release_date": "2019-05-21",
+        "end_of_life": true,
+        "eol_date": "2020-12-08",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.18363": {
+        "name": "Windows 10 1909",
+        "codename": "19H2",
+        "release_date": "2019-11-12",
+        "end_of_life": true,
+        "eol_date": "2022-05-10",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.19041": {
+        "name": "Windows 10 2004",
+        "codename": "20H1",
+        "release_date": "2020-05-27",
+        "end_of_life": true,
+        "eol_date": "2021-12-14",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.19042": {
+        "name": "Windows 10 20H2",
+        "codename": "20H2",
+        "release_date": "2020-10-20",
+        "end_of_life": true,
+        "eol_date": "2023-05-09",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.19043": {
+        "name": "Windows 10 21H1",
+        "codename": "21H1",
+        "release_date": "2021-05-18",
+        "end_of_life": true,
+        "eol_date": "2022-12-13",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.19044": {
+        "name": "Windows 10 21H2",
+        "codename": "21H2",
+        "release_date": "2021-11-16",
+        "end_of_life": true,
+        "eol_date": "2024-06-11",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.19045": {
+        "name": "Windows 10 22H2",
+        "codename": "22H2",
+        "release_date": "2022-10-18",
+        "end_of_life": false,
+        "eol_date": "2025-10-14",
+        "architecture": ["x86", "x64"]
+    },
+    "10.0.20348": {
+        "name": "Windows Server 2022",
+        "codename": "Iron",
+        "release_date": "2021-08-18",
+        "end_of_life": false,
+        "eol_date": "2031-10-14",
+        "architecture": ["x64"]
+    },
+    "10.0.22000": {
+        "name": "Windows 11 21H2",
+        "codename": "Sun Valley",
+        "release_date": "2021-10-04",
+        "end_of_life": true,
+        "eol_date": "2024-10-08",
+        "architecture": ["x64"]
+    },
+    "10.0.22621": {
+        "name": "Windows 11 22H2",
+        "codename": "Sun Valley 2",
+        "release_date": "2022-09-20",
+        "end_of_life": false,
+        "eol_date": "2025-10-14",
+        "architecture": ["x64"]
+    },
+    "10.0.22631": {
+        "name": "Windows 11 23H2",
+        "codename": "Sun Valley 3",
+        "release_date": "2023-10-31",
+        "end_of_life": false,
+        "eol_date": "2026-11-10",
+        "architecture": ["x64"]
+    },
+    "10.0.26100": {
+        "name": "Windows 11 24H2 / Windows Server 2025",
+        "codename": "Germanium",
+        "release_date": "2024-10-01",
+        "end_of_life": false,
+        "eol_date": "2027-10-12",
+        "architecture": ["x64", "ARM64"]
+    }
+}

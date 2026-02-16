@@ -1,0 +1,745 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-02-16",
+  "description": "AV/EDR/Security product signature database for Winxploit security detection engine",
+  "products": [
+    {
+      "name": "Windows Defender",
+      "vendor": "Microsoft",
+      "product_type": "av",
+      "processes": [
+        "MsMpEng.exe",
+        "MpCmdRun.exe",
+        "NisSrv.exe",
+        "SecurityHealthService.exe",
+        "SecurityHealthSystray.exe",
+        "ConfigSecurityPolicy.exe"
+      ],
+      "services": [
+        "WinDefend",
+        "WdNisSvc",
+        "SecurityHealthService",
+        "wscsvc"
+      ],
+      "drivers": [
+        "WdFilter",
+        "WdNisDrv",
+        "WdBoot"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Microsoft\\Windows Defender",
+        "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender"
+      ]
+    },
+    {
+      "name": "Microsoft Defender for Endpoint",
+      "vendor": "Microsoft",
+      "product_type": "edr",
+      "processes": [
+        "MsSense.exe",
+        "SenseCncProxy.exe",
+        "SenseIR.exe",
+        "SenseSampleUploader.exe"
+      ],
+      "services": [
+        "Sense",
+        "SenseCncProxy",
+        "SenseNdr"
+      ],
+      "drivers": [
+        "MsSecFlt",
+        "WdFilter"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Microsoft\\Windows Advanced Threat Protection"
+      ]
+    },
+    {
+      "name": "CrowdStrike Falcon",
+      "vendor": "CrowdStrike",
+      "product_type": "edr",
+      "processes": [
+        "CSFalconService.exe",
+        "CSFalconContainer.exe",
+        "CSFalconSystemSensor.exe"
+      ],
+      "services": [
+        "CSFalconService",
+        "CSAgent"
+      ],
+      "drivers": [
+        "csagent.sys",
+        "csboot.sys",
+        "csdevicecontrol.sys",
+        "cspcm2.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SYSTEM\\CrowdStrike",
+        "HKLM\\SOFTWARE\\CrowdStrike"
+      ]
+    },
+    {
+      "name": "SentinelOne",
+      "vendor": "SentinelOne",
+      "product_type": "edr",
+      "processes": [
+        "SentinelAgent.exe",
+        "SentinelServiceHost.exe",
+        "SentinelStaticEngine.exe",
+        "SentinelHelperService.exe",
+        "SentinelStaticEngineScanner.exe",
+        "SentinelUI.exe"
+      ],
+      "services": [
+        "SentinelAgent",
+        "SentinelOne",
+        "SentinelStaticEngine",
+        "SentinelHelperService"
+      ],
+      "drivers": [
+        "sentinel_agent.sys",
+        "sentinelmonitor.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Sentinel Labs",
+        "HKLM\\SOFTWARE\\SentinelOne"
+      ]
+    },
+    {
+      "name": "Carbon Black",
+      "vendor": "VMware",
+      "product_type": "edr",
+      "processes": [
+        "CbDefense.exe",
+        "RepMgr.exe",
+        "RepUtils.exe",
+        "RepWAV.exe",
+        "RepWSC.exe",
+        "cb.exe"
+      ],
+      "services": [
+        "CbDefense",
+        "CbDefenseWSC",
+        "CarbonBlack",
+        "CbOSR",
+        "RepMgr"
+      ],
+      "drivers": [
+        "cbstream.sys",
+        "CbELAM.sys",
+        "cbdisk.sys",
+        "ctifile.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\CarbonBlack",
+        "HKLM\\SOFTWARE\\Bit9\\Parity Agent"
+      ]
+    },
+    {
+      "name": "Sophos Endpoint Protection",
+      "vendor": "Sophos",
+      "product_type": "edr",
+      "processes": [
+        "SophosHealth.exe",
+        "SAVAdminService.exe",
+        "SophosFS.exe",
+        "SophosFileScanner.exe",
+        "SophosSafestore64.exe",
+        "SophosCleanM.exe",
+        "SSPService.exe",
+        "swi_service.exe",
+        "swi_fc.exe",
+        "SophosNtpService.exe",
+        "hmpalert.exe"
+      ],
+      "services": [
+        "SAVService",
+        "SAVAdminService",
+        "Sophos Agent",
+        "Sophos AutoUpdate Service",
+        "Sophos Clean Service",
+        "Sophos Endpoint Defense Service",
+        "Sophos File Scanner Service",
+        "Sophos Health Service",
+        "Sophos MCS Agent",
+        "Sophos MCS Client",
+        "SophosNtpService",
+        "swi_service",
+        "HitmanPro.Alert"
+      ],
+      "drivers": [
+        "hmpalert.sys",
+        "SophosED.sys",
+        "SAVOnAccess.sys",
+        "savonaccess.sys",
+        "SophosBootDriver.sys",
+        "sdcfilter.sys",
+        "SophosLWF.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Sophos",
+        "HKLM\\SOFTWARE\\WOW6432Node\\Sophos"
+      ]
+    },
+    {
+      "name": "Symantec Endpoint Protection",
+      "vendor": "Broadcom",
+      "product_type": "edr",
+      "processes": [
+        "ccSvcHst.exe",
+        "Rtvscan.exe",
+        "ProtectionUtilSurrogate.exe",
+        "sepWscSvc64.exe",
+        "SepMasterService.exe",
+        "smc.exe",
+        "SmcGui.exe",
+        "snac.exe"
+      ],
+      "services": [
+        "SepMasterService",
+        "SepScanService",
+        "SEPM",
+        "ccEvtMgr",
+        "ccSetMgr",
+        "SmcService",
+        "SymCorpUI",
+        "SynTPEnh"
+      ],
+      "drivers": [
+        "sysfer.sys",
+        "SysPlant.sys",
+        "SYMEVENT.SYS",
+        "SRTSP.sys",
+        "SRTSPX.sys",
+        "BHDrvx64.sys",
+        "SymEFASI64.sys",
+        "SymDS.sys",
+        "SymEvent.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Symantec\\Symantec Endpoint Protection",
+        "HKLM\\SOFTWARE\\WOW6432Node\\Symantec"
+      ]
+    },
+    {
+      "name": "McAfee/Trellix Endpoint Security",
+      "vendor": "Trellix",
+      "product_type": "edr",
+      "processes": [
+        "mfemms.exe",
+        "mfemactl.exe",
+        "McScript_InUse.exe",
+        "MCTRAY.exe",
+        "mfefire.exe",
+        "mfevtps.exe",
+        "mfecanary.exe",
+        "mfetp.exe",
+        "masvc.exe",
+        "macmnsvc.exe",
+        "mfeesp.exe",
+        "ProtectedModuleHost.exe"
+      ],
+      "services": [
+        "McAfeeFramework",
+        "McAfeeEngineService",
+        "McTaskManager",
+        "mfemms",
+        "mfefire",
+        "mfevtp",
+        "masvc",
+        "macmnsvc",
+        "McAfee Endpoint Security",
+        "mfemactl"
+      ],
+      "drivers": [
+        "mfehidk.sys",
+        "mfencbdc.sys",
+        "mfewfpk.sys",
+        "mfeavfk.sys",
+        "mfencoas.sys",
+        "mferkdet.sys",
+        "mfendisk.sys",
+        "mfefirek.sys",
+        "HipShieldK.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\McAfee",
+        "HKLM\\SOFTWARE\\WOW6432Node\\McAfee",
+        "HKLM\\SOFTWARE\\Trellix"
+      ]
+    },
+    {
+      "name": "Kaspersky Endpoint Security",
+      "vendor": "Kaspersky",
+      "product_type": "edr",
+      "processes": [
+        "avp.exe",
+        "avpui.exe",
+        "kavtray.exe",
+        "klnagent.exe",
+        "vapm.exe",
+        "kavfs.exe"
+      ],
+      "services": [
+        "AVP",
+        "avpsus",
+        "klnagent",
+        "KAVFS",
+        "KAVFSGT",
+        "kavfsslp",
+        "KLIF",
+        "klpd",
+        "klfws",
+        "klim6"
+      ],
+      "drivers": [
+        "klif.sys",
+        "kneps.sys",
+        "kl1.sys",
+        "klhk.sys",
+        "klim6.sys",
+        "klkbdflt.sys",
+        "klmouflt.sys",
+        "klpd.sys",
+        "klwfp.sys",
+        "klbackupflt.sys",
+        "klupd_klif_arkmon.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\KasperskyLab",
+        "HKLM\\SOFTWARE\\WOW6432Node\\KasperskyLab"
+      ]
+    },
+    {
+      "name": "ESET Endpoint Security",
+      "vendor": "ESET",
+      "product_type": "edr",
+      "processes": [
+        "ekrn.exe",
+        "egui.exe",
+        "eguiProxy.exe",
+        "ERAAgent.exe",
+        "EIConnector.exe",
+        "EsetShell.exe"
+      ],
+      "services": [
+        "ekrn",
+        "ESET Service",
+        "ERAAgent",
+        "EhttpSrv",
+        "epfw"
+      ],
+      "drivers": [
+        "ehdrv.sys",
+        "epfwwfp.sys",
+        "eamonm.sys",
+        "eelam.sys",
+        "epfw.sys",
+        "edevmon.sys",
+        "ekbdflt.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\ESET",
+        "HKLM\\SOFTWARE\\WOW6432Node\\ESET"
+      ]
+    },
+    {
+      "name": "Trend Micro Apex One",
+      "vendor": "Trend Micro",
+      "product_type": "edr",
+      "processes": [
+        "PccNTMon.exe",
+        "Ntrtscan.exe",
+        "TmListen.exe",
+        "TmPfw.exe",
+        "CNTAoSMgr.exe",
+        "TMBMSRV.exe",
+        "tmlisten.exe",
+        "EndpointBasecamp.exe",
+        "ds_agent.exe"
+      ],
+      "services": [
+        "OfficeScan",
+        "Trend Micro Endpoint Basecamp",
+        "ntrtscan",
+        "TmListen",
+        "TmPfw",
+        "TMBMSRV",
+        "TMBMServer",
+        "ds_agent"
+      ],
+      "drivers": [
+        "tmtdi.sys",
+        "tmcomm.sys",
+        "tmactmon.sys",
+        "tmevtmgr.sys",
+        "tmwfp.sys",
+        "tmebc64.sys",
+        "tmumh.sys",
+        "TMEBC64.sys",
+        "fileflt.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\TrendMicro",
+        "HKLM\\SOFTWARE\\WOW6432Node\\TrendMicro"
+      ]
+    },
+    {
+      "name": "Bitdefender Endpoint Security",
+      "vendor": "Bitdefender",
+      "product_type": "edr",
+      "processes": [
+        "bdagent.exe",
+        "vsserv.exe",
+        "bdservicehost.exe",
+        "updatesrv.exe",
+        "EPSecurityService.exe",
+        "bdntwrk.exe",
+        "EPProtectedService.exe",
+        "epag.exe"
+      ],
+      "services": [
+        "VSSERV",
+        "EPSecurityService",
+        "EPProtectedService",
+        "bdredline_agent",
+        "EPUpdateService",
+        "EPIntegrationService"
+      ],
+      "drivers": [
+        "bdsandbox.sys",
+        "bdelam.sys",
+        "bdfsfltr.sys",
+        "bdfwfpf.sys",
+        "trufos.sys",
+        "atc.sys",
+        "avc3.sys",
+        "gzflt.sys",
+        "bddevflt.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Bitdefender",
+        "HKLM\\SOFTWARE\\WOW6432Node\\Bitdefender"
+      ]
+    },
+    {
+      "name": "Cortex XDR",
+      "vendor": "Palo Alto Networks",
+      "product_type": "edr",
+      "processes": [
+        "CortexXDR.exe",
+        "cyserver.exe",
+        "cytray.exe",
+        "CETASvc.exe",
+        "TrapsSupervisor.exe",
+        "traps_svc.exe",
+        "cyverak.exe"
+      ],
+      "services": [
+        "CortexXDR",
+        "cyserver",
+        "CETASvc",
+        "TrapsSupervisor",
+        "CryptSvc"
+      ],
+      "drivers": [
+        "CyProtectDrv.sys",
+        "tdevflt.sys",
+        "cyverak.sys",
+        "CyOptics.sys",
+        "CyElamFlt.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Palo Alto Networks\\Traps",
+        "HKLM\\SOFTWARE\\Palo Alto Networks\\Cortex XDR"
+      ]
+    },
+    {
+      "name": "Elastic Endpoint Security",
+      "vendor": "Elastic",
+      "product_type": "edr",
+      "processes": [
+        "elastic-agent.exe",
+        "elastic-endpoint.exe",
+        "filebeat.exe",
+        "winlogbeat.exe",
+        "metricbeat.exe"
+      ],
+      "services": [
+        "elastic-agent",
+        "elastic-endpoint",
+        "ElasticAgent",
+        "ElasticEndpoint"
+      ],
+      "drivers": [
+        "ElasticEndpointDriver.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Elastic"
+      ]
+    },
+    {
+      "name": "Cylance",
+      "vendor": "BlackBerry",
+      "product_type": "edr",
+      "processes": [
+        "CylanceSvc.exe",
+        "CylanceUI.exe",
+        "CylanceOPTICS.exe",
+        "CyOptics.exe"
+      ],
+      "services": [
+        "CylanceSvc",
+        "CylanceOPTICS",
+        "CylanceProtectDrv"
+      ],
+      "drivers": [
+        "CylanceProtectDrv.sys",
+        "CyOpticsDrv.sys",
+        "CylanceELAM.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Cylance",
+        "HKLM\\SOFTWARE\\Cylance\\Desktop"
+      ]
+    },
+    {
+      "name": "FireEye/Mandiant Endpoint Security",
+      "vendor": "Mandiant",
+      "product_type": "edr",
+      "processes": [
+        "xagt.exe",
+        "xagtnotif.exe",
+        "HXServiceHost.exe",
+        "FireEyeAgent.exe"
+      ],
+      "services": [
+        "xagt",
+        "FireEye Endpoint Agent",
+        "HXService",
+        "MandiantAgent"
+      ],
+      "drivers": [
+        "fekern.sys",
+        "fewfpk.sys",
+        "feamonm.sys",
+        "FeKern.sys",
+        "WFP_MRT.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\FireEye",
+        "HKLM\\SOFTWARE\\Mandiant"
+      ]
+    },
+    {
+      "name": "Malwarebytes",
+      "vendor": "Malwarebytes",
+      "product_type": "av",
+      "processes": [
+        "MBAMService.exe",
+        "mbamtray.exe",
+        "MBAMWsc.exe",
+        "MBAMAgent.exe",
+        "mbamgui.exe"
+      ],
+      "services": [
+        "MBAMService",
+        "mbam",
+        "MBAMChameleon",
+        "MBAMWebAccessControl",
+        "MBAMProtection"
+      ],
+      "drivers": [
+        "mbam.sys",
+        "mbamchameleon.sys",
+        "mwac.sys",
+        "mbamswissarmy.sys",
+        "farflt.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Malwarebytes",
+        "HKLM\\SOFTWARE\\WOW6432Node\\Malwarebytes"
+      ]
+    },
+    {
+      "name": "Webroot SecureAnywhere",
+      "vendor": "Webroot",
+      "product_type": "av",
+      "processes": [
+        "WRSA.exe",
+        "WRCoreService.exe",
+        "WRSkyClient.exe"
+      ],
+      "services": [
+        "WRCoreService",
+        "WRSkyClient",
+        "WRSVC"
+      ],
+      "drivers": [
+        "WRkrn.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\WRData",
+        "HKLM\\SOFTWARE\\WOW6432Node\\WRData",
+        "HKLM\\SOFTWARE\\Webroot"
+      ]
+    },
+    {
+      "name": "Sysmon",
+      "vendor": "Microsoft",
+      "product_type": "siem_agent",
+      "processes": [
+        "Sysmon.exe",
+        "Sysmon64.exe"
+      ],
+      "services": [
+        "Sysmon",
+        "Sysmon64"
+      ],
+      "drivers": [
+        "SysmonDrv.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SysmonDrv",
+        "HKLM\\SYSTEM\\CurrentControlSet\\Services\\Sysmon",
+        "HKLM\\SYSTEM\\CurrentControlSet\\Services\\Sysmon64"
+      ]
+    },
+    {
+      "name": "F-Secure",
+      "vendor": "WithSecure",
+      "product_type": "edr",
+      "processes": [
+        "fshoster.exe",
+        "fsav32.exe",
+        "fsgk32.exe",
+        "fsgk32st.exe",
+        "fswebuid.exe",
+        "FSORSPClient.exe"
+      ],
+      "services": [
+        "FSMA",
+        "FSORSPClient",
+        "fshoster",
+        "F-Secure Gatekeeper Handler Starter",
+        "F-Secure Network Request Broker"
+      ],
+      "drivers": [
+        "fsdfw.sys",
+        "F-Secure Gatekeeper.sys",
+        "fsvista.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\F-Secure",
+        "HKLM\\SOFTWARE\\WOW6432Node\\F-Secure"
+      ]
+    },
+    {
+      "name": "Norton/NortonLifeLock",
+      "vendor": "Gen Digital",
+      "product_type": "av",
+      "processes": [
+        "NortonSecurity.exe",
+        "nsWscSvc.exe",
+        "N360.exe",
+        "navapsvc.exe",
+        "ccSvcHst.exe"
+      ],
+      "services": [
+        "Norton Security",
+        "N360",
+        "navapsvc",
+        "Norton AntiVirus"
+      ],
+      "drivers": [
+        "SymEFASI64.sys",
+        "SRTSP.sys",
+        "BHDrvx64.sys",
+        "SymDS.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Norton",
+        "HKLM\\SOFTWARE\\NortonLifeLock"
+      ]
+    },
+    {
+      "name": "Avast/AVG",
+      "vendor": "Gen Digital",
+      "product_type": "av",
+      "processes": [
+        "AvastSvc.exe",
+        "AvastUI.exe",
+        "aswEngSrv.exe",
+        "AVGSvc.exe",
+        "AVGUI.exe",
+        "wsc_proxy.exe"
+      ],
+      "services": [
+        "avast! Antivirus",
+        "AvastWscReporter",
+        "aswbIDSAgent",
+        "AVG Antivirus",
+        "avgwd"
+      ],
+      "drivers": [
+        "aswVmm.sys",
+        "aswSP.sys",
+        "aswMonFlt.sys",
+        "aswStm.sys",
+        "aswSnx.sys",
+        "aswArPot.sys",
+        "avgSP.sys",
+        "avgMonFlt.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\AVAST Software\\Avast",
+        "HKLM\\SOFTWARE\\AVG"
+      ]
+    },
+    {
+      "name": "Windows Firewall",
+      "vendor": "Microsoft",
+      "product_type": "firewall",
+      "processes": [
+        "WFPFilter.exe"
+      ],
+      "services": [
+        "MpsSvc",
+        "BFE"
+      ],
+      "drivers": [
+        "mpsdrv.sys",
+        "wfplwfs.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Policies\\Microsoft\\WindowsFirewall",
+        "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess"
+      ]
+    },
+    {
+      "name": "Cisco AMP",
+      "vendor": "Cisco",
+      "product_type": "edr",
+      "processes": [
+        "sfc.exe",
+        "iptray.exe",
+        "orbital.exe",
+        "CiscoAMP.exe"
+      ],
+      "services": [
+        "CiscoAMP",
+        "CiscoAMPCEFWDriver",
+        "CiscoOrbital"
+      ],
+      "drivers": [
+        "CiscoAMPCEFWDriver.sys",
+        "CiscoAMPElamDriver.sys",
+        "immunetprotect.sys"
+      ],
+      "registry_keys": [
+        "HKLM\\SOFTWARE\\Immunet Protect",
+        "HKLM\\SOFTWARE\\Cisco\\AMP"
+      ]
+    }
+  ]
+}

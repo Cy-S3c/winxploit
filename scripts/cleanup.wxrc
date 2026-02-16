@@ -1,0 +1,161 @@
+# ==========================================================================
+# cleanup.wxrc - Artifact Cleanup Playbook
+# ==========================================================================
+#
+# Removes artifacts created during a penetration testing engagement.
+# Iterates over all sessions and runs the cleanup routines for each
+# module that was previously executed.
+#
+# Required variables:
+#   SESSIONS  - Comma-separated list of session IDs to clean
+#               (or "all" to clean every active session)
+#
+# Usage:
+#   winxploit > set_var SESSIONS 1,2,3
+#   winxploit > resource scripts/cleanup.wxrc
+# ==========================================================================
+
+on_error continue
+set_var CLEANUP_DELAY 2
+
+echo [*] =====================================================
+echo [*]  Artifact Cleanup Playbook
+echo [*]  Sessions: ${SESSIONS}
+echo [*]  Date: ${DATE}
+echo [*]  Operator: ${USER}
+echo [*] =====================================================
+echo [*]
+echo [*]  WARNING: This will attempt to remove all artifacts
+echo [*]  created during the engagement.  Ensure you have
+echo [*]  collected all necessary evidence before proceeding.
+echo [*]
+
+# --- Phase 1: File Artifacts ---------------------------------------------
+echo [*] Phase 1: Cleaning uploaded files and binaries
+echo [*] ---------------------------------------------------------
+
+foreach SID in ${SESSIONS}
+    echo [*] Cleaning file artifacts on session ${SID}
+
+    use evasion/cleanup/uploaded_files
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+
+    use evasion/cleanup/temp_files
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+endforeach
+
+# --- Phase 2: Service and Task Artifacts ---------------------------------
+echo [*] Phase 2: Cleaning service and scheduled task artifacts
+echo [*] ---------------------------------------------------------
+
+foreach SID in ${SESSIONS}
+    echo [*] Cleaning services on session ${SID}
+
+    use evasion/cleanup/services
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+
+    use evasion/cleanup/scheduled_tasks
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+endforeach
+
+# --- Phase 3: Registry Artifacts -----------------------------------------
+echo [*] Phase 3: Cleaning registry modifications
+echo [*] ---------------------------------------------------------
+
+foreach SID in ${SESSIONS}
+    echo [*] Cleaning registry artifacts on session ${SID}
+
+    use evasion/cleanup/registry_keys
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+endforeach
+
+# --- Phase 4: Event Log Entries ------------------------------------------
+echo [*] Phase 4: Reviewing event log footprint
+echo [*] ---------------------------------------------------------
+
+foreach SID in ${SESSIONS}
+    echo [*] Reviewing event logs on session ${SID}
+
+    use evasion/cleanup/event_log_review
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+endforeach
+
+# --- Phase 5: Network Artifacts ------------------------------------------
+echo [*] Phase 5: Cleaning network artifacts
+echo [*] ---------------------------------------------------------
+
+foreach SID in ${SESSIONS}
+    echo [*] Cleaning firewall rules on session ${SID}
+
+    use evasion/cleanup/firewall_rules
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+
+    use evasion/cleanup/named_pipes
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+endforeach
+
+# --- Phase 6: AD Object Cleanup -----------------------------------------
+echo [*] Phase 6: Cleaning Active Directory modifications
+echo [*] ---------------------------------------------------------
+
+foreach SID in ${SESSIONS}
+    echo [*] Cleaning AD objects on session ${SID}
+
+    use evasion/cleanup/ad_objects
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+
+    use evasion/cleanup/ad_acls
+    set SESSION ${SID}
+    run ${SID}
+    back
+
+    sleep ${CLEANUP_DELAY}
+endforeach
+
+# --- Summary --------------------------------------------------------------
+echo [*] =====================================================
+echo [*]  Cleanup playbook complete
+echo [*]  Review output for any artifacts that could not
+echo [*]  be automatically removed.
+echo [*]
+echo [*]  Manual review recommended for:
+echo [*]   - Event log entries (cannot be selectively deleted)
+echo [*]   - NTDS modifications
+echo [*]   - Certificate changes
+echo [*] =====================================================

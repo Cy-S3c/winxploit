@@ -1,0 +1,116 @@
+# Winxploit Default Configuration
+# Copy to ~/.winxploit/config.yaml and customize
+
+general:
+  # Framework version
+  version: "0.1.0"
+  # Default workspace name
+  default_workspace: "default"
+  # Winxploit home directory
+  home_dir: "~/.winxploit"
+  # Enable/disable auto-update checks
+  auto_update_check: false
+
+console:
+  # Command history size
+  history_size: 10000
+  # Prompt style: "default" | "minimal" | "verbose"
+  prompt_style: "default"
+  # Color theme: "dark" | "light" | "hacker"
+  theme: "dark"
+  # Enable vi mode in prompt
+  vi_mode: false
+  # Show timestamps in output
+  show_timestamps: true
+  # Auto-complete delay (ms)
+  autocomplete_delay: 100
+
+opsec:
+  # Default OPSEC profile: "ghost" | "professional" | "aggressive" | "ctf"
+  default_profile: "professional"
+  # Enable pre-flight checks before module execution
+  preflight_enabled: true
+  # Auto-run evasion chains when specified by modules
+  auto_evasion: false
+  # Artifact tracking
+  track_artifacts: true
+  # Maximum OPSEC rating allowed without confirmation
+  max_silent_opsec: "medium"
+
+database:
+  # Database backend: "sqlite" | "postgresql"
+  backend: "sqlite"
+  # PostgreSQL connection string (only used if backend is "postgresql")
+  postgresql_url: "postgresql+asyncpg://winxploit:winxploit@localhost:5432/winxploit"
+  # SQLite path is auto-set per workspace
+
+transport:
+  # Default connection timeout (seconds)
+  timeout: 30
+  # Connection retry count
+  retries: 3
+  # Retry delay (seconds)
+  retry_delay: 2
+  # Default SMB port
+  smb_port: 445
+  # Default WinRM ports
+  winrm_http_port: 5985
+  winrm_https_port: 5986
+  # Default WMI/DCOM port
+  wmi_port: 135
+  # Default SSH port
+  ssh_port: 22
+  # Default MSSQL port
+  mssql_port: 1433
+  # Prefer SSL/TLS for WinRM
+  winrm_ssl: false
+  # Verify SSL certificates
+  ssl_verify: false
+
+credentials:
+  # Auto-verify new credentials after harvest
+  auto_verify: false
+  # Auto-spray new credentials across known hosts
+  auto_spray: false
+  # Auto-check admin access for new credentials
+  auto_admin_check: false
+  # Credential export encryption
+  export_encrypted: true
+
+sessions:
+  # Session health check interval (seconds)
+  health_check_interval: 60
+  # Auto-close dead sessions after (seconds)
+  auto_close_timeout: 300
+  # Maximum concurrent sessions
+  max_sessions: 50
+
+logging:
+  # Log level: "DEBUG" | "INFO" | "WARNING" | "ERROR"
+  level: "INFO"
+  # Log to file
+  file_logging: true
+  # Log file rotation size (MB)
+  max_log_size: 50
+  # Number of backup log files
+  backup_count: 5
+  # Log format
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
+reporting:
+  # Default report format: "html" | "pdf" | "json" | "csv"
+  default_format: "html"
+  # Include screenshots in reports
+  include_screenshots: true
+  # MITRE ATT&CK Navigator layer generation
+  mitre_navigator: true
+  # Report output directory
+  output_dir: "~/.winxploit/reports"
+
+binaries:
+  # Binary store path
+  store_path: "~/.winxploit/binaries"
+  # Verify binary checksums before use
+  verify_checksums: true
+  # Auto-download missing binaries
+  auto_download: false

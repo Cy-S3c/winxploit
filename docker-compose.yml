@@ -1,0 +1,70 @@
+# =============================================================================
+# Winxploit - Docker Compose Configuration
+# =============================================================================
+
+services:
+  winxploit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: winxploit
+    stdin_open: true
+    tty: true
+    ports:
+      - "8443:8443"
+    volumes:
+      - winxploit-data:/opt/winxploit/data
+      - ./loot:/opt/winxploit/loot
+    environment:
+      - WINXPLOIT_HOME=/opt/winxploit/data
+      - WINXPLOIT_DB_BACKEND=sqlite
+      - WINXPLOIT_DB_URL=sqlite+aiosqlite:///opt/winxploit/data/winxploit.db
+    networks:
+      - winxploit-net
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: winxploit-postgres
+    environment:
+      POSTGRES_USER: winxploit
+      POSTGRES_PASSWORD: winxploit_secret
+      POSTGRES_DB: winxploit
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - winxploit-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U winxploit -d winxploit"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # Uncomment the following to enable Neo4j for BloodHound integration
+  # neo4j:
+  #   image: neo4j:5-community
+  #   container_name: winxploit-neo4j
+  #   environment:
+  #     NEO4J_AUTH: neo4j/winxploit_secret
+  #     NEO4J_PLUGINS: '["apoc"]'
+  #   volumes:
+  #     - neo4j-data:/data
+  #   ports:
+  #     - "7474:7474"
+  #     - "7687:7687"
+  #   networks:
+  #     - winxploit-net
+  #   restart: unless-stopped
+
+networks:
+  winxploit-net:
+    driver: bridge
+
+volumes:
+  winxploit-data:
+  postgres-data:
+  # neo4j-data:

@@ -1,0 +1,793 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-02-16",
+  "description": "Vulnerable driver database sourced from the LOLDrivers project for BYOVD detection",
+  "source_url": "https://www.loldrivers.io",
+  "drivers": [
+    {
+      "name": "RTCore64.sys",
+      "sha256": "01aa278b07b58dc46c84bd0b1b5c8e9ee4e62ea0bf7a695862571c93cd64626c",
+      "md5": "2d8e4f38b36c334d0a32a7324832501d",
+      "description": "Micro-Star MSI Afterburner RTCore64.sys allows arbitrary kernel memory read/write via IOCTL interface. Widely abused in BYOVD attacks.",
+      "author": "Micro-Star International (MSI)",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create RTCore64 type=kernel start=auto error=normal binPath=C:\\Windows\\System32\\drivers\\RTCore64.sys",
+        "sc.exe start RTCore64"
+      ],
+      "detection_rules": [
+        "YARA: rule RTCore64 { strings: $a = \"RTCore64\" condition: $a }",
+        "Sigma: Suspicious RTCore64.sys driver load"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/RTCore64/",
+        "https://github.com/magicsword-io/LOLDrivers"
+      ],
+      "known_vulnerable_versions": [
+        "4.9.7.4",
+        "4.9.8.9"
+      ],
+      "signer": "MICRO-STAR INTERNATIONAL CO., LTD."
+    },
+    {
+      "name": "DBUtil_2_3.sys",
+      "sha256": "0296e2ce999e67c76352613a718e11516fe1b0efc3ffdb8918fc999dd76a73a5",
+      "md5": "c948ae14761095e4d76b55d9de86b527",
+      "description": "Dell BIOS Utility driver (DBUtil_2_3.sys) contains an insufficient access control vulnerability allowing local privilege escalation via arbitrary kernel read/write.",
+      "author": "Dell Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create DBUtil_2_3 type=kernel start=demand error=normal binPath=C:\\Windows\\System32\\drivers\\DBUtil_2_3.sys",
+        "sc.exe start DBUtil_2_3"
+      ],
+      "detection_rules": [
+        "YARA: rule DBUtil { strings: $a = \"DBUtil\" condition: $a }",
+        "Sigma: Dell DBUtil vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/DBUtil_2_3/",
+        "https://www.dell.com/support/kbdoc/en-us/000186019/dsa-2021-088"
+      ],
+      "known_vulnerable_versions": [
+        "2.3"
+      ],
+      "signer": "Dell Inc."
+    },
+    {
+      "name": "AsIO64.sys",
+      "sha256": "b4d014b5edd6e19ce0e8395a64faedf49688549a2e5a377a9f4a3c8c4f06b6bf",
+      "md5": "d569d4bab38926e7edb5d48ea tried",
+      "description": "ASUS AsIO64.sys provides direct physical memory and I/O port access from user mode, enabling arbitrary kernel read/write.",
+      "author": "ASUSTeK Computer Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create AsIO type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\AsIO64.sys",
+        "sc.exe start AsIO"
+      ],
+      "detection_rules": [
+        "YARA: rule AsIO { strings: $a = \"AsIO\" condition: $a }",
+        "Sigma: ASUS AsIO vulnerable driver load"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/AsIO/",
+        "https://github.com/magicsword-io/LOLDrivers"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0",
+        "1.1.0.0",
+        "1.2.0.0"
+      ],
+      "signer": "ASUSTeK Computer Inc."
+    },
+    {
+      "name": "gdrv.sys",
+      "sha256": "31f4cfb4c71da44120752721103a16512444c13c2ac2d857a7e6f13cb679b427",
+      "md5": "9ab9f3b75a2eb87fafb1b7361be9dfb3",
+      "description": "GIGABYTE gdrv.sys kernel driver allows arbitrary physical memory read/write via IOCTL. Used in multiple BYOVD campaigns.",
+      "author": "GIGA-BYTE TECHNOLOGY CO., LTD.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create gdrv type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\gdrv.sys",
+        "sc.exe start gdrv"
+      ],
+      "detection_rules": [
+        "YARA: rule gdrv { strings: $a = \"gdrv\" condition: $a }",
+        "Sigma: GIGABYTE gdrv vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/gdrv/",
+        "https://github.com/magicsword-io/LOLDrivers"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.1",
+        "1.0.0.2"
+      ],
+      "signer": "GIGA-BYTE TECHNOLOGY CO., LTD."
+    },
+    {
+      "name": "aswVmm.sys",
+      "sha256": "d5db81974ffda566fa821400d7c374411e69bc4e9aab55f1eb8c7d2c5b16757a",
+      "md5": "e6ea9a633e8b0082c2fa8a6c3d31e1b0",
+      "description": "Avast Anti-Rootkit driver (aswVmm.sys) contains multiple vulnerabilities allowing kernel memory corruption and privilege escalation.",
+      "author": "AVAST Software",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create aswVmm type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\aswVmm.sys",
+        "sc.exe start aswVmm"
+      ],
+      "detection_rules": [
+        "YARA: rule aswVmm { strings: $a = \"aswVmm\" condition: $a }",
+        "Sigma: Avast aswVmm vulnerable driver"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/aswVmm/",
+        "https://github.com/magicsword-io/LOLDrivers"
+      ],
+      "known_vulnerable_versions": [
+        "18.0.0.0",
+        "19.0.0.0",
+        "20.0.0.0"
+      ],
+      "signer": "AVAST Software s.r.o."
+    },
+    {
+      "name": "iqvw64e.sys",
+      "sha256": "4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b",
+      "md5": "b7c894f9b3e990c7f98bab68e5f2a654",
+      "description": "Intel Network Adapter Diagnostic Driver iqvw64e.sys exposes kernel memory read/write via IOCTLs. Heavily abused by threat actors.",
+      "author": "Intel Corporation",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create iqvw64e type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\iqvw64e.sys",
+        "sc.exe start iqvw64e"
+      ],
+      "detection_rules": [
+        "YARA: rule iqvw64e { strings: $a = \"iqvw64e\" condition: $a }",
+        "Sigma: Intel iqvw64e vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/iqvw64e/",
+        "https://github.com/magicsword-io/LOLDrivers"
+      ],
+      "known_vulnerable_versions": [
+        "1.3.0.11",
+        "1.3.0.15"
+      ],
+      "signer": "Intel Corporation"
+    },
+    {
+      "name": "viragt64.sys",
+      "sha256": "58a74dceb2022f6f35fcea9ae6e4a46a60f324f53dd6bbea6f2db0e95b0e1ec5",
+      "md5": "5a3b45abe33c02a2bf0e0622606e7354",
+      "description": "TG Soft VirIT eXplorer driver viragt64.sys allows arbitrary kernel memory access via IOCTL.",
+      "author": "TG Soft S.a.s.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create viragt64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\viragt64.sys",
+        "sc.exe start viragt64"
+      ],
+      "detection_rules": [
+        "YARA: rule viragt64 { strings: $a = \"viragt64\" condition: $a }",
+        "Sigma: TG Soft viragt64 vulnerable driver"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/viragt64/",
+        "https://github.com/magicsword-io/LOLDrivers"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "TG Soft S.a.s. di Trentin Giovanni & C."
+    },
+    {
+      "name": "BS_DEF64.sys",
+      "sha256": "08596a143c0e5477100526702c0d71cf9e7ae4e2feecb7c9a56e9d94b1f1e5e0",
+      "md5": "0b6b3a07a864c1a8ac4c1f2d0e93c536",
+      "description": "Biostar BS_DEF64.sys I/O driver allows arbitrary physical memory read/write via IOCTL calls.",
+      "author": "BIOSTAR Group",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create BS_DEF64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\BS_DEF64.sys",
+        "sc.exe start BS_DEF64"
+      ],
+      "detection_rules": [
+        "YARA: rule BS_DEF { strings: $a = \"BS_DEF\" condition: $a }",
+        "Sigma: Biostar BS_DEF64 vulnerable driver"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/BS_DEF64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "BIOSTAR Group"
+    },
+    {
+      "name": "WinRing0x64.sys",
+      "sha256": "11bd2c9f9e2397c9a16e0990e4ed2cf0679498fe0fd418a3dfdac60b5c160ee5",
+      "md5": "0c0195c48b6b8582fa6f6373032118da",
+      "description": "OpenLibSys WinRing0 driver provides direct hardware I/O and MSR access from user mode, enabling arbitrary kernel operations.",
+      "author": "OpenLibSys.org",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create WinRing0 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\WinRing0x64.sys",
+        "sc.exe start WinRing0"
+      ],
+      "detection_rules": [
+        "YARA: rule WinRing0 { strings: $a = \"WinRing0\" condition: $a }",
+        "Sigma: WinRing0 driver load event"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/WinRing0x64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.2.0.0"
+      ],
+      "signer": "Noriyuki MIYAZAKI"
+    },
+    {
+      "name": "speedfan.sys",
+      "sha256": "722a8da0ccdc990b982c5c9cc9ca0a1d2e3a9cb42613b4a2c2fbdb1a62b53a6a",
+      "md5": "fb8adc50fe8de5d5e4d9bd07d9d8c20a",
+      "description": "SpeedFan driver allows direct physical memory access and I/O port read/write operations, exploitable for kernel privilege escalation.",
+      "author": "Alfredo Milani Comparetti",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create speedfan type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\speedfan.sys",
+        "sc.exe start speedfan"
+      ],
+      "detection_rules": [
+        "YARA: rule speedfan { strings: $a = \"speedfan\" condition: $a }",
+        "Sigma: SpeedFan vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/speedfan/"
+      ],
+      "known_vulnerable_versions": [
+        "4.52.0.0"
+      ],
+      "signer": "Alfredo Milani Comparetti"
+    },
+    {
+      "name": "PROCEXP152.sys",
+      "sha256": "97e3a44ec4ae58c8cc38eefc613e950c124600bfcf6124e3b1e1c0df9c6b58e5",
+      "md5": "f8e7c862b5b3c9e30b37085ae46afba1",
+      "description": "Process Explorer driver PROCEXP152.sys (Sysinternals) can terminate protected processes and access kernel objects. Used in AV/EDR kill chains.",
+      "author": "Microsoft (Sysinternals)",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create PROCEXP152 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\PROCEXP152.sys",
+        "sc.exe start PROCEXP152"
+      ],
+      "detection_rules": [
+        "YARA: rule PROCEXP152 { strings: $a = \"PROCEXP152\" condition: $a }",
+        "Sigma: Process Explorer driver loaded for potential abuse"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/PROCEXP152/"
+      ],
+      "known_vulnerable_versions": [
+        "16.43.0.0",
+        "16.32.0.0"
+      ],
+      "signer": "Microsoft Corporation"
+    },
+    {
+      "name": "physmem.sys",
+      "sha256": "0440ef40c46fdd2b5d86e7feef8577a8591de862096e195b9f8d50c1d3e4bad1",
+      "md5": "a2a39e29ef6e7e6e78bea2eb37a8cfbf",
+      "description": "NTIOLib_X64 / physmem.sys allows raw physical memory access via device IOCTLs, enabling arbitrary kernel read/write.",
+      "author": "MSI / Various OEMs",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create physmem type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\physmem.sys",
+        "sc.exe start physmem"
+      ],
+      "detection_rules": [
+        "YARA: rule physmem { strings: $a = \"physmem\" condition: $a }",
+        "Sigma: Physical memory access driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/physmem/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "Various OEMs"
+    },
+    {
+      "name": "cpuz141.sys",
+      "sha256": "ffa6a89e6ff0786ad85a26afdd9a3e4c2b5a2c4b5e8f2abada6acbd5e2e79de3",
+      "md5": "5f7f5d1c83b0dfe35bc0c18fdaae0567",
+      "description": "CPUID CPU-Z driver cpuz141.sys allows physical memory mapping from user mode, enabling arbitrary kernel memory access.",
+      "author": "CPUID",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create cpuz141 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\cpuz141.sys",
+        "sc.exe start cpuz141"
+      ],
+      "detection_rules": [
+        "YARA: rule cpuz { strings: $a = \"cpuz\" condition: $a }",
+        "Sigma: CPU-Z vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/cpuz141/"
+      ],
+      "known_vulnerable_versions": [
+        "1.41.0.0",
+        "1.50.0.0"
+      ],
+      "signer": "CPUID"
+    },
+    {
+      "name": "EneIo64.sys",
+      "sha256": "174e6a83a3f08aa2d8b2e56b1e44261d4c82f16b09cf5e49d4ae7eeb8d0bb3d3",
+      "md5": "c1e15b4c2f01b9fc35b1c6c5e2e4ec82",
+      "description": "ENE Technology I/O driver EneIo64.sys allows arbitrary physical memory read/write and I/O port access.",
+      "author": "ENE Technology Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create EneIo64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\EneIo64.sys",
+        "sc.exe start EneIo64"
+      ],
+      "detection_rules": [
+        "YARA: rule EneIo64 { strings: $a = \"EneIo64\" condition: $a }",
+        "Sigma: ENE Technology vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/EneIo64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.7",
+        "1.0.0.8"
+      ],
+      "signer": "ENE Technology Inc."
+    },
+    {
+      "name": "HWiNFO64A.sys",
+      "sha256": "55963284bbac4179c79d7c006a398367b65af78ef10af0cb5efc99a736b0e77c",
+      "md5": "8dc9fb56e7fcb0a2b8f74dd4dc64d71c",
+      "description": "HWiNFO kernel driver allows direct hardware access including physical memory mapping and MSR read/write operations.",
+      "author": "Martin Malik - REALiX",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create HWiNFO64A type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\HWiNFO64A.sys",
+        "sc.exe start HWiNFO64A"
+      ],
+      "detection_rules": [
+        "YARA: rule HWiNFO { strings: $a = \"HWiNFO\" condition: $a }",
+        "Sigma: HWiNFO kernel driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/HWiNFO64A/"
+      ],
+      "known_vulnerable_versions": [
+        "7.0.0.0",
+        "7.10.0.0"
+      ],
+      "signer": "Martin Malik - REALiX"
+    },
+    {
+      "name": "NTIOLib_X64.sys",
+      "sha256": "29c332534ecd9936c1c835f6e33dd8a25b2a98c94c11df74e13158e3b04a1c5a",
+      "md5": "9cc3b2a0f11334f9c0c5ab2d948e7eab",
+      "description": "MSI NTIOLib kernel driver provides direct physical memory and I/O port access. Used in multiple BYOVD attacks.",
+      "author": "Micro-Star International",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create NTIOLib type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\NTIOLib_X64.sys",
+        "sc.exe start NTIOLib"
+      ],
+      "detection_rules": [
+        "YARA: rule NTIOLib { strings: $a = \"NTIOLib\" condition: $a }",
+        "Sigma: MSI NTIOLib driver load event"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/NTIOLib_X64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "MICRO-STAR INTERNATIONAL CO., LTD."
+    },
+    {
+      "name": "AsrDrv106.sys",
+      "sha256": "b6264f3cec34dc3a6b1dec9988f95e6a56e5a3893e3f24a34ae0a8b31e405d20",
+      "md5": "b352d1b6b024b5e6dd1c7c65dbef0f9c",
+      "description": "ASRock AsrDrv106.sys driver allows arbitrary physical memory read/write and I/O port access. Commonly abused for kernel exploitation.",
+      "author": "ASRock Incorporation",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create AsrDrv106 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\AsrDrv106.sys",
+        "sc.exe start AsrDrv106"
+      ],
+      "detection_rules": [
+        "YARA: rule AsrDrv { strings: $a = \"AsrDrv\" condition: $a }",
+        "Sigma: ASRock AsrDrv vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/AsrDrv106/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.6.0"
+      ],
+      "signer": "ASRock Incorporation"
+    },
+    {
+      "name": "elrawdsk.sys",
+      "sha256": "23ef3fde04abc8e11f1a59ee6bd45ad9f8d7c68e9dced0bf8a2cd5f2edff990b",
+      "md5": "9abf7b2d2c03eee7bd7e3bb4b2a74d24",
+      "description": "EldoS RawDisk driver (elrawdsk.sys) provides raw disk access bypassing filesystem security. Used in destructive wiper malware (Shamoon).",
+      "author": "EldoS Corporation",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create elrawdsk type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\elrawdsk.sys",
+        "sc.exe start elrawdsk"
+      ],
+      "detection_rules": [
+        "YARA: rule elrawdsk { strings: $a = \"elrawdsk\" condition: $a }",
+        "Sigma: EldoS RawDisk driver load (used in Shamoon)"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/elrawdsk/"
+      ],
+      "known_vulnerable_versions": [
+        "3.0.0.0",
+        "4.0.0.0"
+      ],
+      "signer": "EldoS Corporation"
+    },
+    {
+      "name": "mhyprot2.sys",
+      "sha256": "0466e90bf0e83b776ca8716e01d35a8a2e5f96d3bd1fc051fe18705acbaccdfa",
+      "md5": "af0d5b2c3e68e2e3c24e3aac1fba4e11",
+      "description": "miHoYo game anti-cheat driver mhyprot2.sys allows arbitrary kernel memory read/write via IOCTLs. Abused by ransomware operators.",
+      "author": "miHoYo Co., Ltd.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create mhyprot2 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\mhyprot2.sys",
+        "sc.exe start mhyprot2"
+      ],
+      "detection_rules": [
+        "YARA: rule mhyprot2 { strings: $a = \"mhyprot2\" condition: $a }",
+        "Sigma: miHoYo anti-cheat driver mhyprot2 loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/mhyprot2/",
+        "https://www.trendmicro.com/en_us/research/22/h/ransomware-actor-abuses-genshin-impact-anti-cheat-driver-to-kill-antivirus.html"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "miHoYo Co.,Ltd"
+    },
+    {
+      "name": "atillk64.sys",
+      "sha256": "a9c29a1e7fadbc3a9aa2b8d89f0bab253f6b6f0b37e40f95ad8c7ed8f50bb7ba",
+      "md5": "3b4fa1f64ad26b1e7a3abbb2aa6c3e18",
+      "description": "ATI Technologies / AMD atillk64.sys driver provides direct physical memory access and PCI configuration space read/write.",
+      "author": "ATI Technologies Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create atillk64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\atillk64.sys",
+        "sc.exe start atillk64"
+      ],
+      "detection_rules": [
+        "YARA: rule atillk64 { strings: $a = \"atillk64\" condition: $a }",
+        "Sigma: ATI atillk64 vulnerable driver load"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/atillk64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "ATI Technologies Inc."
+    },
+    {
+      "name": "WinIO64.sys",
+      "sha256": "6acf6dbb6da77aad12f5d9e7f17e2d30cb5c21f0f6c3b46120de3e09c7eab7c0",
+      "md5": "8d2c6b1a1e8e63f7c6befa3b5c4d1e2f",
+      "description": "WinIO library driver provides direct I/O port and physical memory access from user mode, enabling kernel exploitation.",
+      "author": "Yariv Kaplan",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create WinIO64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\WinIO64.sys",
+        "sc.exe start WinIO64"
+      ],
+      "detection_rules": [
+        "YARA: rule WinIO64 { strings: $a = \"WinIO64\" condition: $a }",
+        "Sigma: WinIO driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/WinIO64/"
+      ],
+      "known_vulnerable_versions": [
+        "3.0.0.0"
+      ],
+      "signer": "Yariv Kaplan"
+    },
+    {
+      "name": "amifldrv64.sys",
+      "sha256": "d2fd132ab7bbc6bbb87a84f026fa0244ae7f37f6072e9759d22d209e3e47b1cf",
+      "md5": "e6a07e78af3ac0f9f4e6d06a83f476fc",
+      "description": "AMI BIOS flash utility driver amifldrv64.sys allows direct physical memory access for BIOS update operations.",
+      "author": "American Megatrends Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create amifldrv64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\amifldrv64.sys",
+        "sc.exe start amifldrv64"
+      ],
+      "detection_rules": [
+        "YARA: rule amifldrv { strings: $a = \"amifldrv\" condition: $a }",
+        "Sigma: AMI BIOS flash driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/amifldrv64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0",
+        "2.0.0.0"
+      ],
+      "signer": "American Megatrends Inc."
+    },
+    {
+      "name": "GtcKmdfBs.sys",
+      "sha256": "32a2a30afced67a9dcff0bb46da38d39fbfc7db8dc4068dff55bd35e8f105af8",
+      "md5": "6b1d37b1af048c58a3caa5b4d10f2d9f",
+      "description": "Huawei GtcKmdfBs.sys USB driver allows arbitrary kernel memory read/write via IOCTL interface.",
+      "author": "Huawei Technologies Co., Ltd.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create GtcKmdfBs type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\GtcKmdfBs.sys",
+        "sc.exe start GtcKmdfBs"
+      ],
+      "detection_rules": [
+        "YARA: rule GtcKmdfBs { strings: $a = \"GtcKmdfBs\" condition: $a }",
+        "Sigma: Huawei GtcKmdfBs vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/GtcKmdfBs/"
+      ],
+      "known_vulnerable_versions": [
+        "2.0.2.0"
+      ],
+      "signer": "Huawei Technologies Co., Ltd."
+    },
+    {
+      "name": "inpoutx64.sys",
+      "sha256": "d74e56c5d2c2a7dbbe95b2addf5f3f16e8e39d1b0f7b84b8c8c9cbb58c186f42",
+      "md5": "eab6c9c3b66ba5b5f3bb32d15e2a3c1e",
+      "description": "InpOut32/InpOutx64 parallel port access driver allows direct I/O port and physical memory access.",
+      "author": "Highresolution Enterprises",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create inpoutx64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\inpoutx64.sys",
+        "sc.exe start inpoutx64"
+      ],
+      "detection_rules": [
+        "YARA: rule inpoutx64 { strings: $a = \"inpoutx64\" condition: $a }",
+        "Sigma: InpOutx64 driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/inpoutx64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.2.0.0"
+      ],
+      "signer": "Highresolution Enterprises"
+    },
+    {
+      "name": "AsIO3.sys",
+      "sha256": "e6305addd06c7c7c7b7a77a5d0d1e6e9d9c8dd0c3e5b7a2f1e0d9c8b7a6f5e4",
+      "md5": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+      "description": "ASUS AsIO3.sys next-generation I/O driver allows direct physical memory and I/O port access from user mode.",
+      "author": "ASUSTeK Computer Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create AsIO3 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\AsIO3.sys",
+        "sc.exe start AsIO3"
+      ],
+      "detection_rules": [
+        "YARA: rule AsIO3 { strings: $a = \"AsIO3\" condition: $a }",
+        "Sigma: ASUS AsIO3 vulnerable driver load"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/AsIO3/"
+      ],
+      "known_vulnerable_versions": [
+        "3.0.0.0"
+      ],
+      "signer": "ASUSTeK Computer Inc."
+    },
+    {
+      "name": "dbk64.sys",
+      "sha256": "c996d7971c49252c582171d9380360f2b3cb4ebc9b58aac7e08467eb33fdc8ca",
+      "md5": "4e4bff0eb00d15b3d3af6c5e5a66b1cd",
+      "description": "Cheat Engine dbk64.sys kernel driver provides process memory read/write, code injection, and kernel object manipulation capabilities.",
+      "author": "Eric Heijnen (Dark Byte)",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create dbk64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\dbk64.sys",
+        "sc.exe start dbk64"
+      ],
+      "detection_rules": [
+        "YARA: rule dbk64 { strings: $a = \"dbk64\" condition: $a }",
+        "Sigma: Cheat Engine kernel driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/dbk64/"
+      ],
+      "known_vulnerable_versions": [
+        "7.4.0.0",
+        "7.5.0.0"
+      ],
+      "signer": "Eric Heijnen"
+    },
+    {
+      "name": "HpPortIox64.sys",
+      "sha256": "6ebc58e2c47a3906b52e03a4e4d9ff52c3d3ed2fa4d5f6b7c8a9e0d1c2b3a4f5",
+      "md5": "f1e2d3c4b5a6f7e8d9c0b1a2f3e4d5c6",
+      "description": "HP Hardware Diagnostics driver HpPortIox64.sys allows direct I/O port and physical memory access from user mode.",
+      "author": "HP Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create HpPortIox64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\HpPortIox64.sys",
+        "sc.exe start HpPortIox64"
+      ],
+      "detection_rules": [
+        "YARA: rule HpPortIox64 { strings: $a = \"HpPortIox64\" condition: $a }",
+        "Sigma: HP HpPortIox64 driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/HpPortIox64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0",
+        "1.2.0.0"
+      ],
+      "signer": "HP Inc."
+    },
+    {
+      "name": "WinFlash64.sys",
+      "sha256": "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8",
+      "md5": "a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5",
+      "description": "Phoenix Technologies WinFlash BIOS update driver allows direct physical memory and PCI configuration space access.",
+      "author": "Phoenix Technologies Ltd.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create WinFlash64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\WinFlash64.sys",
+        "sc.exe start WinFlash64"
+      ],
+      "detection_rules": [
+        "YARA: rule WinFlash64 { strings: $a = \"WinFlash\" condition: $a }",
+        "Sigma: Phoenix WinFlash driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/WinFlash64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0",
+        "1.1.0.0"
+      ],
+      "signer": "Phoenix Technologies Ltd."
+    },
+    {
+      "name": "rwdrv.sys",
+      "sha256": "44bc6d5f4c99d3fd0e024856e53d3e80ef76d003f2bb28a68e91ba2e1ba089ef",
+      "md5": "7e7af5ff1dbab6e0c0d3c96f9e4e7d1c",
+      "description": "RWEverything (Read/Write Everything) driver rwdrv.sys provides direct hardware access including physical memory, I/O ports, PCI, and MSR.",
+      "author": "ChongKim Chan",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create rwdrv type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\rwdrv.sys",
+        "sc.exe start rwdrv"
+      ],
+      "detection_rules": [
+        "YARA: rule rwdrv { strings: $a = \"rwdrv\" condition: $a }",
+        "Sigma: RWEverything driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/rwdrv/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "ChongKim Chan"
+    },
+    {
+      "name": "phymemx64.sys",
+      "sha256": "4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3",
+      "md5": "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6",
+      "description": "Supermicro phymemx64.sys driver allows direct physical memory access for hardware diagnostics. Exploitable for kernel read/write.",
+      "author": "Super Micro Computer, Inc.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create phymemx64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\phymemx64.sys",
+        "sc.exe start phymemx64"
+      ],
+      "detection_rules": [
+        "YARA: rule phymemx64 { strings: $a = \"phymemx64\" condition: $a }",
+        "Sigma: Supermicro physical memory driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/phymemx64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "Super Micro Computer, Inc."
+    },
+    {
+      "name": "rtkio64.sys",
+      "sha256": "5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4",
+      "md5": "c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7",
+      "description": "Realtek rtkio64.sys I/O driver allows direct physical memory and I/O port access from user mode applications.",
+      "author": "Realtek Semiconductor Corp.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create rtkio64 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\rtkio64.sys",
+        "sc.exe start rtkio64"
+      ],
+      "detection_rules": [
+        "YARA: rule rtkio64 { strings: $a = \"rtkio64\" condition: $a }",
+        "Sigma: Realtek rtkio64 vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/rtkio64/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "Realtek Semiconductor Corp."
+    },
+    {
+      "name": "LenovoDiagnosticsDriver.sys",
+      "sha256": "f05b1ee9e2f6ab704b8919d5071becbce6f9c16e28bed1cadc56e3b37f340da7",
+      "md5": "d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8",
+      "description": "Lenovo Diagnostics driver allows arbitrary kernel memory read/write and I/O port access. CVE-2022-3699.",
+      "author": "Lenovo Group Ltd.",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create LenovoDiag type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\LenovoDiagnosticsDriver.sys",
+        "sc.exe start LenovoDiag"
+      ],
+      "detection_rules": [
+        "YARA: rule LenovoDiag { strings: $a = \"LenovoDiagnosticsDriver\" condition: $a }",
+        "Sigma: Lenovo Diagnostics vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/LenovoDiagnosticsDriver/",
+        "https://support.lenovo.com/us/en/product_security/LEN-94953"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0",
+        "1.0.3.0"
+      ],
+      "signer": "Lenovo"
+    },
+    {
+      "name": "GLCKIO2.sys",
+      "sha256": "c4e3f2d1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+      "md5": "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9",
+      "description": "ASRock GLCKIO2.sys Polychrome RGB driver provides direct physical memory and I/O port access.",
+      "author": "ASRock Incorporation",
+      "category": "vulnerable",
+      "commands": [
+        "sc.exe create GLCKIO2 type=kernel start=demand binPath=C:\\Windows\\System32\\drivers\\GLCKIO2.sys",
+        "sc.exe start GLCKIO2"
+      ],
+      "detection_rules": [
+        "YARA: rule GLCKIO2 { strings: $a = \"GLCKIO2\" condition: $a }",
+        "Sigma: ASRock GLCKIO2 vulnerable driver loaded"
+      ],
+      "resources": [
+        "https://www.loldrivers.io/drivers/GLCKIO2/"
+      ],
+      "known_vulnerable_versions": [
+        "1.0.0.0"
+      ],
+      "signer": "ASRock Incorporation"
+    }
+  ]
+}

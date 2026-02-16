@@ -1,0 +1,127 @@
+[build-system]
+requires = ["setuptools>=68.0", "setuptools-scm>=8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "winxploit"
+version = "0.1.0"
+description = "Unified Windows Privilege Escalation Framework for Authorized Offensive Security"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+authors = [
+    {name = "D4RK V0RT3X", email = "contact@hackchive.com"},
+]
+keywords = ["security", "penetration-testing", "privilege-escalation", "windows", "offensive-security"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+
+dependencies = [
+    # Core
+    "sqlalchemy>=2.0.30",
+    "aiosqlite>=0.20.0",
+    "asyncpg>=0.29.0",
+    "pyyaml>=6.0.1",
+    "pydantic>=2.7.0",
+
+    # CLI / TUI
+    "prompt-toolkit>=3.0.47",
+    "rich>=13.7.0",
+    "textual>=0.70.0",
+
+    # Graph Engine
+    "networkx>=3.3",
+
+    # Crypto / Security
+    "cryptography>=42.0.0",
+    "pycryptodome>=3.20.0",
+
+    # Networking
+    "impacket>=0.12.0",
+    "pywinrm>=0.4.3",
+    "pypsrp>=0.8.1",
+    "paramiko>=3.4.0",
+    "ldap3>=2.9.1",
+
+    # API
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "websockets>=12.0",
+
+    # Utilities
+    "ipaddress>=1.0.23",
+    "tabulate>=0.9.0",
+    "jinja2>=3.1.4",
+]
+
+[project.optional-dependencies]
+full = [
+    # Extended tool integrations
+    "bloodhound>=1.7.1",
+    "pypykatz>=0.6.9",
+    "certipy-ad>=4.8.2",
+    "netexec>=1.2.0",
+    "coercer>=2.4.0",
+]
+test = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.7",
+    "pytest-cov>=5.0.0",
+    "pytest-mock>=3.14.0",
+    "factory-boy>=3.3.0",
+]
+dev = [
+    "winxploit[test]",
+    "mypy>=1.10.0",
+    "ruff>=0.4.0",
+    "pre-commit>=3.7.0",
+]
+
+[project.scripts]
+winxploit = "winxploit.console.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests requiring network/services",
+    "slow: Tests that take more than 10 seconds",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:impacket.*",
+]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "SIM", "TCH"]
+ignore = ["E501"]
+
+[tool.coverage.run]
+source = ["src/winxploit"]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 60
