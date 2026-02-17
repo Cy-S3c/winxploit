@@ -19,11 +19,24 @@ OPSEC considerations:
     - Less noisy than PsExec (no service creation, no named pipes).
     - ``schtasks.exe`` usage is logged by Sysmon (Event ID 1).
     - Task deletion is logged (Event ID 4699).
+    - **WARNING**: The password is passed directly via ``/p`` flag on
+      the ``schtasks`` command line and is visible in process listings
+      (e.g., ``Get-Process``, ``tasklist``).  For better OPSEC, use
+      XML-based task creation (``schtasks /create /xml``) or the
+      ``/RU`` / ``/RP`` flags to separate run-as credentials.  This is
+      a known limitation documented here for operator awareness.
 
 Prerequisites:
     - Valid credentials for an account in the remote Administrators group.
     - SMB (port 445) accessible for share-based output collection.
     - Task Scheduler service running on the target.
+
+NTLM hash authentication:
+    - ``schtasks.exe`` does NOT support NTLM hash authentication.
+      Pass-the-hash requires Impacket's ``atexec.py`` which uses the
+      Task Scheduler RPC interface directly.  When only NTLM_HASH is
+      set, this module runs ``schtasks`` without ``/p`` (relies on
+      current process credentials from prior hash injection).
 
 MITRE ATT&CK:
     - T1053.005 (Scheduled Task/Job: Scheduled Task)
@@ -53,6 +66,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -65,10 +79,8 @@ _OUTPUT_PREFIX = "wxp_at_"
 
 
 def _random_task_name() -> str:
-    """Generate a random task name."""
-    return "".join(
-        secrets.choice(_TASK_NAME_CHARS) for _ in range(_TASK_NAME_LENGTH)
-    )
+    """Generate a randomized task name with ``winxploit_`` prefix and 16 hex chars."""
+    return f"winxploit_{secrets.token_hex(8)}"
 
 
 # schtasks.exe command templates
@@ -319,6 +331,14 @@ class AtExecModule(BaseModule):
                 error="Either PASSWORD or NTLM_HASH must be provided"
             )
 
+        # Sanitize user-provided command input
+        try:
+            command = sanitize_command_arg(command)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Command sanitization failed: {exc}"
+            )
+
         self._created_task = task_name
         self._remote_host = rhost
         self._share = "ADMIN$"
@@ -418,14 +438,22 @@ class AtExecModule(BaseModule):
 
             output_lines.append("")
 
-            # -- Step 5: Collect output ----------------------------------------
+            # -- Step 5: Collect output with exponential backoff -----------------
             output_lines.append("[*] Waiting for command completion ...")
-            await self._exec(session, "ping -n 4 127.0.0.1 >nul 2>&1")
 
-            cmd_output = await self._read_output(
-                session, rhost, self._share, self._output_file,
-                username, password, domain,
-            )
+            # Exponential backoff: poll 3 times with delays 2s, 4s, 8s
+            cmd_output = ""
+            for attempt, delay in enumerate([2, 4, 8], start=1):
+                await self._exec(
+                    session,
+                    f"ping -n {delay + 1} 127.0.0.1 >nul 2>&1",
+                )
+                cmd_output = await self._read_output(
+                    session, rhost, self._share, self._output_file,
+                    username, password, domain,
+                )
+                if cmd_output:
+                    break
 
             if cmd_output:
                 output_lines.append("[+] Command output:")

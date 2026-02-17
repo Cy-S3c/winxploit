@@ -59,6 +59,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Well-known DLL hijack targets
@@ -304,6 +305,18 @@ class DLLHijackPersistence(BaseModule):
         dll_path = self.get_option("DLL_PATH")
         payload_dll_path = self.get_option("PAYLOAD_DLL_PATH")
         proxy = self.get_option("PROXY")
+
+        # Sanitize user-provided inputs to prevent command injection
+        try:
+            target_app = sanitize_command_arg(target_app)
+            dll_name = sanitize_command_arg(dll_name)
+            if dll_path:
+                dll_path = sanitize_command_arg(dll_path)
+            payload_dll_path = sanitize_command_arg(payload_dll_path)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input validation failed: {exc}"
+            )
 
         # Resolve target directory
         target_dir = self._resolve_target_dir(target_app, dll_path)

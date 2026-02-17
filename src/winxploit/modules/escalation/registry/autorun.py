@@ -40,6 +40,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import parse_reg_query, sanitize_command_arg
 
 # Standard autorun registry locations
 _AUTORUN_LOCATIONS = [
@@ -204,6 +205,21 @@ class AutorunAbuse(BaseModule):
             key_path = self.get_option("KEY_PATH")
             binary_path = self.get_option("BINARY_PATH")
             command = self.get_option("COMMAND")
+
+            # Sanitize user-supplied inputs to prevent command injection
+            for opt_name, opt_val in [
+                ("KEY_PATH", key_path),
+                ("BINARY_PATH", binary_path),
+                ("COMMAND", command),
+            ]:
+                if opt_val:
+                    try:
+                        sanitize_command_arg(opt_val)
+                    except ValueError as exc:
+                        return ModuleResult.failure(
+                            error=f"Invalid {opt_name} value: {exc}",
+                            output="\n".join(output_lines),
+                        )
 
             if target_mode == "writable_binary":
                 result = await self._run_writable_binary_attack(
@@ -488,6 +504,9 @@ class AutorunAbuse(BaseModule):
     ) -> list[dict[str, str]]:
         """Enumerate all autorun entries across standard locations.
 
+        Uses the locale-aware ``parse_reg_query`` helper to correctly
+        parse ``reg query`` output on non-English Windows.
+
         Returns a list of dicts with ``key``, ``value_name``, and
         ``value_data`` keys.
         """
@@ -501,26 +520,14 @@ class AutorunAbuse(BaseModule):
             if rc != 0 or not stdout:
                 continue
 
-            for line in stdout.splitlines():
-                line = line.strip()
-                if not line or line.startswith("HKEY_") or line.startswith("HK"):
-                    # Skip key headers
-                    if line.startswith("HKEY_") or (line.startswith("HK") and "\\" in line):
-                        continue
-                    if not line:
-                        continue
-
-                # Parse: <name>    REG_SZ    <data>
-                parts = re.split(r"\s{2,}", line, maxsplit=2)
-                if len(parts) >= 3:
-                    value_name = parts[0].strip()
-                    value_data = parts[2].strip()
-                    if value_name and value_data:
-                        entries.append({
-                            "key": location,
-                            "value_name": value_name,
-                            "value_data": value_data,
-                        })
+            reg_values = parse_reg_query(stdout)
+            for rv in reg_values:
+                if rv.name and rv.data:
+                    entries.append({
+                        "key": location,
+                        "value_name": rv.name,
+                        "value_data": rv.data,
+                    })
 
         return entries
 

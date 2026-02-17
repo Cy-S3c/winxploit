@@ -19,8 +19,21 @@ OPSEC considerations:
       environments, especially for PowerShell remoting.
     - PowerShell remoting sessions are logged (Event ID 4103, 4104).
     - WinRM connections are logged in the WinRM operational log.
+    - WinRM creates Security Event ID 4648 (explicit credential logon)
+      and Sysmon Event ID 1 (process creation) on the target.
     - Traffic is encrypted if HTTPS is used.
     - Less suspicious than SMB-based lateral movement.
+
+Limitations:
+    - **No hash auth**: WinRM does not natively support NTLM hash-based
+      authentication via PowerShell remoting.  Pass-the-hash with WinRM
+      requires evil-winrm or a custom NTLM implementation.  The NTLM_HASH
+      option is accepted but will only work if evil-winrm is installed on
+      the attacking host.
+    - **No CredSSP**: CredSSP authentication is not implemented.  CredSSP
+      enables credential delegation (double-hop) but requires explicit
+      server-side configuration.  Use ``Enable-WSManCredSSP`` on the
+      target if needed.
 
 Prerequisites:
     - Valid credentials for an account in the remote Administrators group
@@ -55,6 +68,7 @@ from winxploit.core.module_result import (
     ModuleResult,
     SessionInfo,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -131,6 +145,9 @@ class WinRMLateralModule(BaseModule):
         "PowerShell remoting session (Event ID 4103, 4104)",
         "WinRM operational log entries",
         "WSMan connection (HTTP/HTTPS)",
+        "Security Event ID 4648 (explicit credential logon)",
+        "Sysmon Event ID 1 (process creation)",
+        "winrs fallback: password visible on command line (OPSEC risk)",
     ]
     reliability = Reliability.STABLE
     cleanup_supported = False
@@ -316,6 +333,16 @@ class WinRMLateralModule(BaseModule):
                 error="Either PASSWORD or NTLM_HASH must be provided"
             )
 
+        # Sanitize user-supplied inputs to prevent command injection
+        try:
+            command = sanitize_command_arg(command)
+            if password:
+                password = sanitize_command_arg(password)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input sanitization failed: {exc}"
+            )
+
         protocol = "https" if use_ssl else "http"
         auth_method = "pass-the-hash" if ntlm_hash else "password"
 
@@ -354,6 +381,23 @@ class WinRMLateralModule(BaseModule):
                     f"[!] Invoke-Command failed: {exec_result['error']}"
                 )
                 output_lines.append("[*] Falling back to winrs ...")
+                output_lines.append(
+                    "[!] OPSEC: winrs passes password on command line -- "
+                    "visible in process listings and Sysmon Event 1"
+                )
+
+                # Record winrs password exposure as OPSEC artifact
+                artifacts.append(
+                    Artifact(
+                        artifact_type=ArtifactType.FILE,
+                        path=f"winrs process on {rhost}:{port}",
+                        action=ArtifactAction.CREATED,
+                        description=(
+                            "winrs.exe command-line password exposure: "
+                            "password visible in process listing / Sysmon"
+                        ),
+                    )
+                )
 
                 exec_result = await self._winrs_execute(
                     session, rhost, port, username, password, domain,
@@ -613,6 +657,13 @@ class WinRMLateralModule(BaseModule):
         protocol: str,
     ) -> dict[str, Any]:
         """Execute a command via winrs.exe (fallback method).
+
+        .. warning:: OPSEC concern
+            The winrs fallback passes the password on the command line
+            via the ``-p:`` flag.  This means the plaintext password is
+            visible in process listings (e.g., ``tasklist``, Sysmon
+            Event ID 1) and may be captured by EDR products.  This is
+            documented as an artifact.
 
         Returns:
             dict with ``success``, ``error``, ``output`` keys.

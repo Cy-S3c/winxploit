@@ -41,6 +41,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import parse_whoami_priv, sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Privilege -> Escalation technique mapping
@@ -191,6 +192,68 @@ EXPLOITABLE_PRIVILEGES: dict[str, dict[str, Any]] = {
         ],
         "mitre": ["T1006"],
     },
+    "SeDelegateSessionUserImpersonatePrivilege": {
+        "techniques": [
+            "Session user impersonation",
+            "Token theft via session delegation",
+        ],
+        "description": (
+            "Allows impersonation of other users in the same session.  "
+            "Can be abused in terminal server / RDS environments to "
+            "impersonate other logged-in users and access their tokens."
+        ),
+        "risk": "medium",
+        "modules": [
+            "escalate/token/session_impersonate",
+        ],
+        "mitre": ["T1134.001"],
+    },
+    "SeIncreaseBasePriorityPrivilege": {
+        "techniques": [
+            "Process priority manipulation",
+            "Denial of service via priority starvation",
+        ],
+        "description": (
+            "Allows increasing the base priority of processes.  While not "
+            "directly exploitable for code execution, it can be used in "
+            "conjunction with other techniques or to starve security "
+            "processes of CPU time."
+        ),
+        "risk": "low",
+        "modules": [],
+        "mitre": ["T1489"],
+    },
+    "SeCreateTokenPrivilege": {
+        "techniques": [
+            "Arbitrary token creation",
+            "Forge any token with desired privileges and group membership",
+        ],
+        "description": (
+            "Allows creation of arbitrary access tokens.  This is extremely "
+            "rare outside of SYSTEM context but if present allows forging "
+            "tokens with any privileges and group memberships."
+        ),
+        "risk": "critical",
+        "modules": [
+            "escalate/token/create_token",
+        ],
+        "mitre": ["T1134.001"],
+    },
+    "SeTcbPrivilege": {
+        "techniques": [
+            "Act as part of the operating system",
+            "Arbitrary token manipulation",
+            "Create logon sessions with any SID",
+        ],
+        "description": (
+            "Identifies the holder as part of the trusted computer base.  "
+            "Enables calling LogonUser with any credentials and creating "
+            "logon sessions with arbitrary security contexts."
+        ),
+        "risk": "critical",
+        "modules": [],
+        "mitre": ["T1134"],
+    },
 }
 
 
@@ -217,7 +280,7 @@ class Privileges(BaseModule):
     target_os = ["Windows"]
     required_privileges: list[str] = []
     required_access = RequiredAccess.LOCAL_SHELL
-    opsec_rating = OpsecRating.STEALTH
+    opsec_rating = OpsecRating.LOW
     opsec_artifacts = ["Process creation (whoami)"]
     reliability = Reliability.STABLE
     cleanup_supported = False
@@ -415,60 +478,20 @@ class Privileges(BaseModule):
 
         Each entry contains: name, description, state.
 
-        Handles both English and non-English Windows versions by keying
-        on the ``Se`` prefix for privilege names and ``Enabled``/``Disabled``
-        as state indicators.
+        Uses :func:`winxploit.utils.locale.parse_whoami_priv` for
+        locale-aware parsing that handles English, German, French,
+        Spanish, Japanese, and other Windows locales.
         """
+        parsed = parse_whoami_priv(output)
         privileges: list[dict[str, str]] = []
-        in_table = False
-
-        for line in output.splitlines():
-            stripped = line.strip()
-
-            if not stripped:
-                continue
-
-            # Detect table start (line of === separators)
-            if stripped.startswith("===") or stripped.startswith("---"):
-                in_table = True
-                continue
-
-            if not in_table:
-                continue
-
-            # Privilege lines start with "Se"
-            if not stripped.startswith("Se"):
-                continue
-
-            # Split into columns.  The format is:
-            # SePrivilegeName    Some Description Text    Enabled/Disabled
-            # We need to handle variable whitespace.
-            parts = stripped.split()
-            if len(parts) < 2:
-                continue
-
-            priv_name = parts[0]
-
-            # The state is the last word
-            state = parts[-1]
-            if state.lower() not in ("enabled", "disabled"):
-                # On some systems it might be localized; try common patterns
-                if "abled" in state.lower():
-                    pass  # Accept as-is
-                else:
-                    state = "Unknown"
-
-            # Description is everything between name and state
-            description = " ".join(parts[1:-1])
-
+        for priv in parsed:
             privileges.append(
                 {
-                    "name": priv_name,
-                    "description": description,
-                    "state": state,
+                    "name": priv.name,
+                    "description": priv.description,
+                    "state": "Enabled" if priv.enabled else "Disabled",
                 }
             )
-
         return privileges
 
     @staticmethod

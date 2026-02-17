@@ -16,7 +16,6 @@ MITRE ATT&CK: T1574.011 (Hijack Execution Flow: Services Registry Permissions We
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -34,6 +33,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import get_reg_value, sanitize_command_arg
 
 _SERVICES_KEY_BASE = r"HKLM\SYSTEM\CurrentControlSet\Services"
 
@@ -175,6 +175,24 @@ class ServiceImagePath(BaseModule):
             service_name = self.get_option("SERVICE_NAME")
             command = self.get_option("COMMAND")
             auto_select = self.get_option("AUTO_SELECT")
+
+            # Sanitize user-supplied inputs to prevent command injection
+            if service_name:
+                try:
+                    service_name = sanitize_command_arg(service_name)
+                except ValueError as exc:
+                    return ModuleResult.failure(
+                        error=f"Invalid SERVICE_NAME value: {exc}",
+                        output="\n".join(output_lines),
+                    )
+            if command:
+                try:
+                    command = sanitize_command_arg(command)
+                except ValueError as exc:
+                    return ModuleResult.failure(
+                        error=f"Invalid COMMAND value: {exc}",
+                        output="\n".join(output_lines),
+                    )
 
             # -- Resolve target --------------------------------------------------
             if not service_name and auto_select:
@@ -348,7 +366,11 @@ class ServiceImagePath(BaseModule):
     async def _get_image_path(
         self, session: Any, service_name: str
     ) -> str:
-        """Read the current ImagePath value for a service from the registry."""
+        """Read the current ImagePath value for a service from the registry.
+
+        Uses the locale-aware ``get_reg_value`` helper to parse the
+        ``reg query`` output correctly across non-English Windows.
+        """
         reg_key = f"{_SERVICES_KEY_BASE}\\{service_name}"
         stdout, _, rc = await self._exec(
             session, f'reg query "{reg_key}" /v ImagePath'
@@ -356,14 +378,7 @@ class ServiceImagePath(BaseModule):
         if rc != 0 or not stdout:
             return ""
 
-        for line in stdout.splitlines():
-            line = line.strip()
-            if "imagepath" in line.lower():
-                # Format: ImagePath    REG_EXPAND_SZ    <value>
-                parts = re.split(r"\s{2,}", line, maxsplit=2)
-                if len(parts) >= 3:
-                    return parts[2].strip()
-        return ""
+        return get_reg_value(stdout, "ImagePath") or ""
 
     async def _check_registry_writable(
         self, session: Any, service_name: str

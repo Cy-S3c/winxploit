@@ -58,6 +58,7 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -304,7 +305,15 @@ class PypykatzModule(BaseModule):
         extract_tickets = self.get_option("EXTRACT_TICKETS")
         ticket_dir = self.get_option("TICKET_DIR")
 
-        dump_size = os.path.getsize(dump_file) if os.path.isfile(dump_file) else 0
+        # Validate dump file path (local-only, no shell execution, but
+        # sanitize to prevent path traversal in output filenames)
+        if not dump_file or not os.path.isfile(dump_file):
+            return ModuleResult.failure(
+                error=f"Dump file not found: {dump_file}",
+                output="",
+            )
+
+        dump_size = os.path.getsize(dump_file)
         structured["dump_file"] = dump_file
         structured["dump_size"] = dump_size
 

@@ -38,6 +38,7 @@ MITRE ATT&CK: T1552.001 (Unsecured Credentials: Credentials in Files)
 from __future__ import annotations
 
 import base64
+import logging
 import re
 from datetime import UTC, datetime
 from typing import Any
@@ -54,6 +55,9 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Default search paths for unattended installation files
@@ -185,9 +189,9 @@ class UnattendModule(BaseModule):
     target_os = ["Windows"]
     required_privileges: list[str] = []
     required_access = RequiredAccess.LOCAL_SHELL
-    opsec_rating = OpsecRating.LOW
+    opsec_rating = OpsecRating.STEALTH
     opsec_artifacts = [
-        "File system reads of deployment configuration files",
+        "File system reads of deployment configuration files (very low noise)",
     ]
     reliability = Reliability.STABLE
     cleanup_supported = False
@@ -301,8 +305,13 @@ class UnattendModule(BaseModule):
             found_files: list[dict[str, Any]] = []
 
             for path in search_paths:
+                try:
+                    safe_path = sanitize_command_arg(path)
+                except ValueError:
+                    output_lines.append(f"[-] Skipping unsafe path: {path}")
+                    continue
                 stdout, _, rc = await self._exec(
-                    session, f'type "{path}" 2>nul',
+                    session, f'type "{safe_path}" 2>nul',
                 )
                 if rc == 0 and stdout and stdout.strip():
                     output_lines.append(f"[+] Found: {path}")
@@ -399,9 +408,14 @@ class UnattendModule(BaseModule):
         """
         custom_paths = self.get_option("SEARCH_PATHS")
         if custom_paths:
-            paths = [
-                p.strip() for p in custom_paths.split(",") if p.strip()
-            ]
+            raw_paths = [p.strip() for p in custom_paths.split(",") if p.strip()]
+            paths = []
+            for p in raw_paths:
+                try:
+                    sanitize_command_arg(p)
+                    paths.append(p)
+                except ValueError:
+                    logger.warning("Skipping unsafe search path: %r", p)
         else:
             paths = list(_DEFAULT_SEARCH_PATHS)
 

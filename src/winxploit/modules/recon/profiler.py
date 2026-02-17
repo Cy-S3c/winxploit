@@ -33,6 +33,12 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import (
+    is_system_user,
+    parse_systeminfo,
+    parse_whoami_priv,
+    sanitize_command_arg,
+)
 
 
 class Profiler(BaseModule):
@@ -265,8 +271,28 @@ class Profiler(BaseModule):
 
     @staticmethod
     def _parse_systeminfo(output: str) -> dict[str, Any]:
-        """Extract key/value pairs from raw ``systeminfo`` output."""
+        """Extract key/value pairs from raw ``systeminfo`` output.
+
+        Uses :func:`winxploit.utils.locale.parse_systeminfo` for
+        locale-aware field matching, then supplements with raw parsing
+        for fields not covered by the helper.
+        """
         data: dict[str, Any] = {}
+
+        # Use locale-aware parser for core fields
+        si = parse_systeminfo(output)
+        if si.hostname:
+            data["hostname"] = si.hostname
+        if si.os_name:
+            data["name"] = si.os_name
+        if si.os_version:
+            data["version"] = si.os_version
+        if si.os_build:
+            data["build"] = si.os_build
+        if si.architecture:
+            data["arch"] = si.architecture
+
+        # Supplement with raw parsing for fields not in the locale helper
         for line in output.splitlines():
             line = line.strip()
             if not line or ":" not in line:
@@ -277,27 +303,16 @@ class Profiler(BaseModule):
             if not value:
                 continue
 
-            if key == "os name":
-                data["name"] = value
-            elif key == "os version":
-                data["version"] = value
-                match = re.search(r"(\d+\.\d+\.\d+)", value)
-                if match:
-                    data["build"] = match.group(1)
-            elif key == "system type":
-                data["arch"] = value
-            elif key == "original install date":
-                data["install_date"] = value
-            elif key == "system boot time":
-                data["last_boot"] = value
-            elif key == "host name":
-                data["hostname"] = value
-            elif key == "system manufacturer":
-                data["manufacturer"] = value
-            elif key == "system model":
-                data["model"] = value
-            elif key == "total physical memory":
-                data["total_memory"] = value
+            if "original install date" in key or "installationsdatum" in key:
+                data.setdefault("install_date", value)
+            elif "system boot time" in key or "systemstartzeit" in key:
+                data.setdefault("last_boot", value)
+            elif "system manufacturer" in key or "systemhersteller" in key:
+                data.setdefault("manufacturer", value)
+            elif "system model" in key or "systemmodell" in key:
+                data.setdefault("model", value)
+            elif "total physical memory" in key:
+                data.setdefault("total_memory", value)
         return data
 
     @staticmethod
@@ -348,9 +363,7 @@ class Profiler(BaseModule):
         stdout, _, _ = await self._exec(session, "whoami")
         if stdout and stdout.strip():
             info["username"] = stdout.strip()
-            if stdout.strip().lower().endswith("\\system") or \
-               "nt authority\\system" in stdout.strip().lower():
-                info["is_system"] = True
+            info["is_system"] = is_system_user(stdout)
 
         # --- whoami /groups ---
         stdout, _, _ = await self._exec(session, "whoami /groups")
@@ -532,8 +545,9 @@ class Profiler(BaseModule):
 
         # --- nltest /dsgetdc (only if domain-joined) ---
         if info["is_domain_joined"]:
+            safe_domain = sanitize_command_arg(info["domain"])
             stdout, _, rc = await self._exec(
-                session, f'nltest /dsgetdc:{info["domain"]}'
+                session, f'nltest /dsgetdc:{safe_domain}'
             )
             if stdout and rc == 0:
                 for line in stdout.splitlines():
@@ -596,14 +610,23 @@ class Profiler(BaseModule):
                         with contextlib.suppress(ValueError):
                             info["minor"] = int(parts[1])
 
-        # Check CLM (Constrained Language Mode) via registry
-        stdout, _, _ = await self._exec(
+        # Check CLM (Constrained Language Mode) via direct PowerShell query
+        # This is more reliable than checking ExecutionPolicy, which does
+        # not actually indicate CLM status.
+        stdout, _, rc = await self._exec(
             session,
-            'reg query "HKLM\\SOFTWARE\\Microsoft\\PowerShell\\1\\ShellIds\\Microsoft.PowerShell" '
-            "/v ExecutionPolicy",
+            'powershell.exe -NoProfile -NonInteractive -Command '
+            '"$ExecutionContext.SessionState.LanguageMode"',
         )
-        if stdout and "Restricted" in stdout:
-            info["clm_enabled"] = True
+        if rc == 0 and stdout.strip():
+            mode = stdout.strip().lower()
+            if "constrainedlanguage" in mode:
+                info["clm_enabled"] = True
+                info["language_mode"] = "ConstrainedLanguage"
+            elif "fulllanguage" in mode:
+                info["language_mode"] = "FullLanguage"
+            else:
+                info["language_mode"] = stdout.strip()
 
         return info
 
@@ -682,6 +705,42 @@ class Profiler(BaseModule):
                         "key": "v2.0.50727",
                     }
                 )
+
+        # .NET Core / .NET 5+ — use ``dotnet --list-runtimes`` first,
+        # fall back to registry keys for .NET 5+ SDK/Runtime.
+        stdout, _, rc = await self._exec(session, "dotnet --list-runtimes 2>nul")
+        if rc == 0 and stdout and stdout.strip():
+            for rt_line in stdout.strip().splitlines():
+                rt_line = rt_line.strip()
+                # Lines look like: Microsoft.NETCore.App 6.0.25 [C:\Program Files\dotnet\shared\...]
+                rt_match = re.match(
+                    r"^([\w.]+)\s+([\d.]+(?:-[\w.]+)?)\s+\[",
+                    rt_line,
+                )
+                if rt_match:
+                    versions.append(
+                        {
+                            "version": rt_match.group(2),
+                            "release": "",
+                            "key": rt_match.group(1),
+                        }
+                    )
+        else:
+            # Fallback: check registry for .NET 5+ installations
+            for net_ver in ("5.0", "6.0", "7.0", "8.0", "9.0"):
+                stdout, _, rc = await self._exec(
+                    session,
+                    f'reg query "HKLM\\SOFTWARE\\dotnet\\Setup\\InstalledVersions\\x64\\sharedfx\\'
+                    f'Microsoft.NETCore.App" /v {net_ver}* 2>nul',
+                )
+                if rc == 0 and stdout and "REG_" in stdout:
+                    versions.append(
+                        {
+                            "version": net_ver,
+                            "release": "",
+                            "key": "Microsoft.NETCore.App",
+                        }
+                    )
 
         return versions
 
@@ -816,6 +875,7 @@ class Profiler(BaseModule):
             "[*] PowerShell Information",
             "-" * 40,
             f"    Version         : {info.get('full_version', 'Unknown')}",
+            f"    Language Mode   : {info.get('language_mode', 'Unknown')}",
             f"    CLM Enabled     : {'Yes' if info.get('clm_enabled') else 'No'}",
             "",
         ]

@@ -63,6 +63,7 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -335,9 +336,10 @@ class SecretsDumpModule(BaseModule):
                 )
 
             # Generic connectivity check via port probe
+            safe_check_host = sanitize_command_arg(rhost)
             port_check_cmd = (
                 f"python3 -c \"import socket; s=socket.socket(); "
-                f"s.settimeout(5); s.connect(('{rhost}', {port})); "
+                f"s.settimeout(5); s.connect(('{safe_check_host}', {port})); "
                 f"s.close(); print('OPEN')\""
             )
             port_result = await session.execute(port_check_cmd)
@@ -694,21 +696,27 @@ class SecretsDumpModule(BaseModule):
         Uses impacket's ``SMBConnection`` to verify connectivity and
         credentials without performing any extraction.
         """
+        # Sanitize all user-controlled inputs to prevent injection
+        safe_rhost = sanitize_command_arg(rhost)
+        safe_username = sanitize_command_arg(username)
+        safe_domain = sanitize_command_arg(domain)
+
         auth_part: str
         if ntlm_hash:
-            lm, nt = _split_hash(ntlm_hash)
+            safe_hash = sanitize_command_arg(ntlm_hash)
+            lm, nt = _split_hash(safe_hash)
             auth_part = (
-                f"conn.login('{username}', '', '{domain}', "
+                f"conn.login('{safe_username}', '', '{safe_domain}', "
                 f"lmhash='{lm}', nthash='{nt}')"
             )
         else:
-            safe_pw = password.replace("'", "\\'")
-            auth_part = f"conn.login('{username}', '{safe_pw}', '{domain}')"
+            safe_pw = sanitize_command_arg(password).replace("'", "\\'")
+            auth_part = f"conn.login('{safe_username}', '{safe_pw}', '{safe_domain}')"
 
         return (
             f"python3 -c \""
             f"from impacket.smbconnection import SMBConnection; "
-            f"conn = SMBConnection('{rhost}', '{rhost}', sess_port={port}); "
+            f"conn = SMBConnection('{safe_rhost}', '{safe_rhost}', sess_port={port}); "
             f"{auth_part}; "
             f"print('STATUS_SUCCESS'); "
             f"conn.logoff()\""
@@ -731,16 +739,22 @@ class SecretsDumpModule(BaseModule):
         just_dc_user: str,
     ) -> str:
         """Build the impacket-secretsdump command line."""
+        # Sanitize all user-controlled inputs
+        safe_rhost = sanitize_command_arg(rhost)
+        safe_username = sanitize_command_arg(username)
+        safe_domain = sanitize_command_arg(domain)
+
         parts: list[str] = ["impacket-secretsdump"]
 
         # Authentication target string: domain/user:password@host
         if ntlm_hash:
-            lm, nt = _split_hash(ntlm_hash)
+            safe_hash = sanitize_command_arg(ntlm_hash)
+            lm, nt = _split_hash(safe_hash)
             parts.append(f"-hashes {lm}:{nt}")
-            target_str = f"{domain}/{username}@{rhost}"
+            target_str = f"{safe_domain}/{safe_username}@{safe_rhost}"
         else:
-            safe_pw = password.replace("'", "'\\''")
-            target_str = f"{domain}/{username}:'{safe_pw}'@{rhost}"
+            safe_pw = sanitize_command_arg(password).replace("'", "'\\''")
+            target_str = f"{safe_domain}/{safe_username}:'{safe_pw}'@{safe_rhost}"
 
         # Port
         if port != 445:
@@ -748,7 +762,8 @@ class SecretsDumpModule(BaseModule):
 
         # Extraction scope flags
         if just_dc_user:
-            parts.append(f"-just-dc-user '{just_dc_user}'")
+            safe_dc_user = sanitize_command_arg(just_dc_user)
+            parts.append(f"-just-dc-user '{safe_dc_user}'")
         elif extract_ntds:
             parts.append("-just-dc" if not extract_sam else "")
             if use_vss:
@@ -764,7 +779,8 @@ class SecretsDumpModule(BaseModule):
 
         # Output file
         if output_file:
-            parts.append(f"-outputfile '{output_file}'")
+            safe_output = sanitize_command_arg(output_file)
+            parts.append(f"-outputfile '{safe_output}'")
 
         # Target goes last
         parts.append(target_str)

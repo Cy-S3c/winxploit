@@ -14,12 +14,14 @@ delay and retry count, causing the notification command to be executed
 repeatedly.
 
 OPSEC considerations:
-    - **MEDIUM**: BITS jobs are stored in a system database
-      (``%ALLUSERSPROFILE%\\Microsoft\\Network\\Downloader\\qmgr0.dat`` /
-      ``qmgr1.dat``).  Sysmon does not natively log BITS job creation, but
-      ``Microsoft-Windows-Bits-Client/Operational`` Event IDs 3 and 59
-      record job creation and notification command execution.
-    - EDR products are increasingly monitoring ``bitsadmin.exe`` usage.
+    - **HIGH**: BITS jobs are a well-known persistence mechanism.  Jobs are
+      stored in a system database (``%ALLUSERSPROFILE%\\Microsoft\\Network\\
+      Downloader\\qmgr0.dat`` / ``qmgr1.dat``).  ``Microsoft-Windows-Bits-
+      Client/Operational`` Event IDs 3 and 59 record job creation and
+      notification command execution.  Process creation is logged via
+      Sysmon Event ID 1.
+    - EDR products are increasingly monitoring ``bitsadmin.exe`` usage and
+      BITS job creation as an indicator of persistence.
 
 Prerequisites:
     - Any user-level session (BITS jobs are per-user by default).
@@ -49,6 +51,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -92,13 +95,14 @@ class BITSPersistence(BaseModule):
     target_os = ["Windows"]
     required_privileges: list[str] = []
     required_access = RequiredAccess.LOCAL_SHELL
-    opsec_rating = OpsecRating.MEDIUM
+    opsec_rating = OpsecRating.HIGH
     opsec_artifacts = [
         "BITS job entry in qmgr database",
-        "BITS Client Event ID 3 (job created)",
-        "BITS Client Event ID 59 (notification command)",
+        "Microsoft-Windows-Bits-Client/Operational Event ID 3 (job created)",
+        "Microsoft-Windows-Bits-Client/Operational Event ID 59 (notification command)",
         "bitsadmin.exe process creation (Sysmon Event ID 1)",
         "Network connection for download URL",
+        "EDR products increasingly flag bitsadmin.exe usage",
     ]
     reliability = Reliability.STABLE
     cleanup_supported = True
@@ -262,6 +266,17 @@ class BITSPersistence(BaseModule):
         local_path = self.get_option("LOCAL_PATH")
         command = self.get_option("COMMAND")
         retry_delay = self.get_option("RETRY_DELAY") or 60
+
+        # Sanitize user-provided inputs to prevent command injection
+        try:
+            job_name = sanitize_command_arg(job_name)
+            download_url = sanitize_command_arg(download_url)
+            local_path = sanitize_command_arg(local_path)
+            command = sanitize_command_arg(command)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input validation failed: {exc}"
+            )
 
         self._job_name = job_name
 

@@ -50,6 +50,27 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import parse_tasklist, sanitize_command_arg
+
+# Multi-locale integrity level patterns for whoami /groups output
+_HIGH_INTEGRITY = (
+    "high mandatory level",
+    "hohe verbindlichkeitsstufe",
+    "niveau obligatoire élevé",
+    "nivel obligatorio alto",
+)
+_MEDIUM_INTEGRITY = (
+    "medium mandatory level",
+    "mittlere verbindlichkeitsstufe",
+    "niveau obligatoire moyen",
+    "nivel obligatorio medio",
+)
+_SYSTEM_INTEGRITY = (
+    "system mandatory level",
+    "systemverbindlichkeitsstufe",
+    "niveau obligatoire système",
+    "nivel obligatorio del sistema",
+)
 
 # ---------------------------------------------------------------------------
 # Common auto-elevated processes
@@ -269,7 +290,7 @@ class TokenDuplicationBypass(BaseModule):
         output_lines.append("")
 
         target_process = self.get_option("TARGET_PROCESS")
-        command = self.get_option("COMMAND")
+        command = sanitize_command_arg(self.get_option("COMMAND"))
 
         try:
             # Pre-flight
@@ -421,9 +442,7 @@ class TokenDuplicationBypass(BaseModule):
         self, session: Any
     ) -> list[dict[str, Any]]:
         """Find processes that are likely running with high integrity."""
-        # Use PowerShell to check integrity levels
-
-        # Simpler approach: look for known auto-elevated processes
+        # Look for known auto-elevated processes using locale-aware parsing
         processes: list[dict[str, Any]] = []
         for proc_name in _AUTO_ELEVATED_PROCESSES:
             stdout, _, rc = await self._exec(
@@ -431,19 +450,12 @@ class TokenDuplicationBypass(BaseModule):
                 f'tasklist /fi "IMAGENAME eq {proc_name}" /fo csv /nh',
             )
             if rc == 0 and stdout:
-                for line in stdout.splitlines():
-                    line = line.strip().strip('"')
-                    if not line or line.lower().startswith("info:"):
-                        continue
-                    parts = [p.strip('"') for p in line.split('","')]
-                    if len(parts) >= 2:
-                        try:
-                            processes.append({
-                                "name": parts[0],
-                                "pid": int(parts[1]),
-                            })
-                        except (ValueError, IndexError):
-                            continue
+                parsed = parse_tasklist(stdout)
+                for proc in parsed:
+                    processes.append({
+                        "name": proc["name"],
+                        "pid": proc["pid"],
+                    })
 
         return processes
 
@@ -454,25 +466,11 @@ class TokenDuplicationBypass(BaseModule):
         stdout, _, rc = await self._exec(
             session, "tasklist /fo csv /nh"
         )
-        processes: list[dict[str, Any]] = []
         if rc != 0 or not stdout:
-            return processes
+            return []
 
-        for line in stdout.splitlines():
-            line = line.strip().strip('"')
-            if not line or line.lower().startswith("info:"):
-                continue
-            parts = [p.strip('"') for p in line.split('","')]
-            if len(parts) >= 2:
-                try:
-                    processes.append({
-                        "name": parts[0],
-                        "pid": int(parts[1]),
-                    })
-                except (ValueError, IndexError):
-                    continue
-
-        return processes
+        parsed = parse_tasklist(stdout)
+        return [{"name": p["name"], "pid": p["pid"]} for p in parsed]
 
     # ======================================================================
     # Token duplication
@@ -554,12 +552,12 @@ class TokenDuplicationBypass(BaseModule):
             return False, "Current user is not in the local Administrators group"
 
         lower = stdout.lower()
-        if "high mandatory level" in lower:
+        if any(kw in lower for kw in _HIGH_INTEGRITY):
             return False, "Already running with High integrity"
-        if "system mandatory level" in lower:
+        if any(kw in lower for kw in _SYSTEM_INTEGRITY):
             return False, "Already running as SYSTEM"
 
-        integrity = "Medium" if "medium mandatory level" in lower else "Unknown"
+        integrity = "Medium" if any(kw in lower for kw in _MEDIUM_INTEGRITY) else "Unknown"
 
         stdout, _, rc = await self._exec(
             session,

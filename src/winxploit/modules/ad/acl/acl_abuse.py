@@ -69,6 +69,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 logger = logging.getLogger(__name__)
 
@@ -650,14 +651,26 @@ class ACLAbuseModule(BaseModule):
         target_dn: str,
         base_dn: str,
     ) -> dict[str, Any] | None:
-        """Fallback ACL enumeration using direct LDAP queries."""
+        """Fallback ACL enumeration using direct LDAP queries.
+
+        Uses ``repr()`` for Python string escaping and
+        ``sanitize_command_arg()`` to prevent command injection in
+        the ``python3 -c`` invocation.
+        """
+        safe_rhost = sanitize_command_arg(rhost)
+        safe_domain = sanitize_command_arg(domain)
+        safe_username = sanitize_command_arg(username)
+        safe_password = sanitize_command_arg(password or "")
+        safe_base_dn = sanitize_command_arg(base_dn)
+        safe_target_dn = sanitize_command_arg(target_dn)
+
         script = (
-            f"python3 -c \"\n"
+            f"python3 -c \""
             f"import ldap3, json, sys, struct\n"
-            f"s = ldap3.Server('{rhost}', port={ldap_port}, get_info=ldap3.ALL)\n"
-            f"c = ldap3.Connection(s, user='{domain}\\\\{username}', "
-            f"password='{password or ''}', auto_bind=True)\n"
-            f"c.search('{base_dn}', '(distinguishedName={target_dn})', "
+            f"s = ldap3.Server({repr(safe_rhost)}, port={int(ldap_port)}, get_info=ldap3.ALL)\n"
+            f"c = ldap3.Connection(s, user={repr(safe_domain + chr(92) + safe_username)}, "
+            f"password={repr(safe_password)}, auto_bind=True)\n"
+            f"c.search({repr(safe_base_dn)}, {repr('(distinguishedName=' + safe_target_dn + ')')}, "
             f"attributes=['nTSecurityDescriptor','objectSid'], "
             f"controls=[('1.2.840.113556.1.4.801', True, struct.pack('!BBI', 48, 3, 7))])\n"
             f"if c.entries:\n"
@@ -717,15 +730,19 @@ class ACLAbuseModule(BaseModule):
         domain: str,
         username: str,
     ) -> list[dict[str, Any]]:
-        """Identify ACEs that grant abusable permissions to the authenticated user."""
+        """Identify ACEs that grant abusable permissions to the authenticated user.
+
+        Handles DENY ACEs: a DENY ACE for the same trustee and right
+        takes precedence over an ALLOW ACE, so any allowed right that
+        is also explicitly denied is filtered out.
+        """
         abusable: list[dict[str, Any]] = []
+        denied_rights: set[tuple[str, int]] = set()  # (trustee_lower, perm_flag)
         user_lower = f"{domain}\\{username}".lower()
 
-        for ace in acls.get("aces", []):
-            trustee = ace.get("trustee", ace.get("principal", "")).lower()
-
-            # Check if this ACE applies to our user or common groups
-            applies = (
+        def _applies_to_user(trustee: str) -> bool:
+            """Check if an ACE trustee applies to the current user."""
+            return (
                 trustee == user_lower
                 or trustee == username.lower()
                 or _SID_EVERYONE.lower() in trustee
@@ -734,10 +751,38 @@ class ACLAbuseModule(BaseModule):
                 or "everyone" in trustee
             )
 
-            if not applies:
+        # First pass: collect DENY ACEs (they take precedence)
+        for ace in acls.get("aces", []):
+            ace_type = ace.get("type", "").upper()
+            if "DENIED" not in ace_type and "DENY" not in ace_type:
                 continue
 
-            # Check each abusable permission
+            trustee = ace.get("trustee", ace.get("principal", "")).lower()
+            if not _applies_to_user(trustee):
+                continue
+
+            mask_str = ace.get("access mask", ace.get("mask", "0"))
+            try:
+                mask = int(mask_str, 0) if isinstance(mask_str, str) else int(mask_str)
+            except (ValueError, TypeError):
+                mask = 0
+
+            for perm_flag in _ABUSABLE_PERMISSIONS.values():
+                if mask & perm_flag:
+                    denied_rights.add((trustee, perm_flag))
+
+        # Second pass: collect ALLOW ACEs, skipping any that are denied
+        for ace in acls.get("aces", []):
+            ace_type = ace.get("type", "").upper()
+
+            # Skip DENY ACEs in the allow pass
+            if "DENIED" in ace_type or "DENY" in ace_type:
+                continue
+
+            trustee = ace.get("trustee", ace.get("principal", "")).lower()
+            if not _applies_to_user(trustee):
+                continue
+
             mask_str = ace.get("access mask", ace.get("mask", "0"))
             try:
                 mask = int(mask_str, 0) if isinstance(mask_str, str) else int(mask_str)
@@ -746,6 +791,9 @@ class ACLAbuseModule(BaseModule):
 
             for perm_name, perm_flag in _ABUSABLE_PERMISSIONS.items():
                 if mask & perm_flag:
+                    # Check if this right is explicitly DENIED
+                    if (trustee, perm_flag) in denied_rights:
+                        continue
                     abusable.append({
                         "trustee": ace.get("trustee", ace.get("principal", "Unknown")),
                         "permission": perm_name,
@@ -755,20 +803,53 @@ class ACLAbuseModule(BaseModule):
                         "object_type": ace.get("object type", ""),
                     })
 
-            # Check for extended rights (ForceChangePassword)
+            # Check for extended rights
             obj_type = ace.get("object type", "").lower().replace("-", "")
+
+            # ForceChangePassword
             if (
                 _GUID_FORCE_CHANGE_PASSWORD.replace("-", "") in obj_type
                 and mask & _ADS_RIGHT_DS_CONTROL_ACCESS
             ):
-                abusable.append({
-                    "trustee": ace.get("trustee", ace.get("principal", "Unknown")),
-                    "permission": "ForceChangePassword (Extended Right)",
-                    "mask": hex(mask),
-                    "inherited": ace.get("inherited", False),
-                    "ace_type": ace.get("type", "ACCESS_ALLOWED"),
-                    "object_type": _GUID_FORCE_CHANGE_PASSWORD,
-                })
+                if (trustee, _ADS_RIGHT_DS_CONTROL_ACCESS) not in denied_rights:
+                    abusable.append({
+                        "trustee": ace.get("trustee", ace.get("principal", "Unknown")),
+                        "permission": "ForceChangePassword (Extended Right)",
+                        "mask": hex(mask),
+                        "inherited": ace.get("inherited", False),
+                        "ace_type": ace.get("type", "ACCESS_ALLOWED"),
+                        "object_type": _GUID_FORCE_CHANGE_PASSWORD,
+                    })
+
+            # DS-Replication-Get-Changes (AllExtendedRights includes this)
+            if (
+                _GUID_DS_REPLICATION_GET_CHANGES.replace("-", "") in obj_type
+                and mask & _ADS_RIGHT_DS_CONTROL_ACCESS
+            ):
+                if (trustee, _ADS_RIGHT_DS_CONTROL_ACCESS) not in denied_rights:
+                    abusable.append({
+                        "trustee": ace.get("trustee", ace.get("principal", "Unknown")),
+                        "permission": "DS-Replication-Get-Changes (Extended Right)",
+                        "mask": hex(mask),
+                        "inherited": ace.get("inherited", False),
+                        "ace_type": ace.get("type", "ACCESS_ALLOWED"),
+                        "object_type": _GUID_DS_REPLICATION_GET_CHANGES,
+                    })
+
+            # DS-Replication-Get-Changes-All
+            if (
+                _GUID_DS_REPLICATION_GET_CHANGES_ALL.replace("-", "") in obj_type
+                and mask & _ADS_RIGHT_DS_CONTROL_ACCESS
+            ):
+                if (trustee, _ADS_RIGHT_DS_CONTROL_ACCESS) not in denied_rights:
+                    abusable.append({
+                        "trustee": ace.get("trustee", ace.get("principal", "Unknown")),
+                        "permission": "DS-Replication-Get-Changes-All (Extended Right)",
+                        "mask": hex(mask),
+                        "inherited": ace.get("inherited", False),
+                        "ace_type": ace.get("type", "ACCESS_ALLOWED"),
+                        "object_type": _GUID_DS_REPLICATION_GET_CHANGES_ALL,
+                    })
 
         return abusable
 
@@ -823,15 +904,26 @@ class ACLAbuseModule(BaseModule):
         password: str | None,
         ntlm_hash: str | None,
     ) -> list[str]:
-        """Retrieve group memberships for the authenticated user."""
+        """Retrieve group memberships for the authenticated user.
+
+        Uses ``repr()`` for Python string escaping and
+        ``sanitize_command_arg()`` to prevent command injection.
+        """
         base_dn = self._domain_to_base_dn(domain)
+
+        safe_rhost = sanitize_command_arg(rhost)
+        safe_domain = sanitize_command_arg(domain)
+        safe_username = sanitize_command_arg(username)
+        safe_password = sanitize_command_arg(password or "")
+        safe_base_dn = sanitize_command_arg(base_dn)
+
         cmd = (
             f"python3 -c \""
             f"import ldap3, json\n"
-            f"s = ldap3.Server('{rhost}', port={ldap_port}, get_info=ldap3.ALL)\n"
-            f"c = ldap3.Connection(s, user='{domain}\\\\{username}', "
-            f"password='{password or ''}', auto_bind=True)\n"
-            f"c.search('{base_dn}', '(sAMAccountName={username})', "
+            f"s = ldap3.Server({repr(safe_rhost)}, port={int(ldap_port)}, get_info=ldap3.ALL)\n"
+            f"c = ldap3.Connection(s, user={repr(safe_domain + chr(92) + safe_username)}, "
+            f"password={repr(safe_password)}, auto_bind=True)\n"
+            f"c.search({repr(safe_base_dn)}, {repr('(sAMAccountName=' + safe_username + ')')}, "
             f"attributes=['memberOf'])\n"
             f"groups = []\n"
             f"for e in c.entries:\n"
@@ -1081,15 +1173,25 @@ class ACLAbuseModule(BaseModule):
         ntlm_hash: str | None,
         extra: str = "",
     ) -> str:
-        """Build an Impacket tool command string."""
-        auth = f"{domain}/{username}"
-        if password:
-            auth += f":{password}"
+        """Build an Impacket tool command string.
 
-        parts = [tool, auth, f"-dc-ip {rhost}"]
+        All user-supplied values are sanitized via
+        ``sanitize_command_arg()`` to prevent command injection.
+        """
+        safe_domain = sanitize_command_arg(domain)
+        safe_username = sanitize_command_arg(username)
+        safe_rhost = sanitize_command_arg(rhost)
+
+        auth = f"{safe_domain}/{safe_username}"
+        if password:
+            safe_password = sanitize_command_arg(password)
+            auth += f":{safe_password}"
+
+        parts = [tool, auth, f"-dc-ip {safe_rhost}"]
 
         if ntlm_hash:
-            parts.append(f"-hashes {self._normalize_ntlm_hash(ntlm_hash)}")
+            safe_hash = sanitize_command_arg(ntlm_hash)
+            parts.append(f"-hashes {self._normalize_ntlm_hash(safe_hash)}")
 
         if extra:
             parts.append(extra)
@@ -1126,3 +1228,7 @@ class ACLAbuseModule(BaseModule):
         """Extract the Common Name from a Distinguished Name."""
         match = re.match(r"CN=([^,]+)", dn, re.IGNORECASE)
         return match.group(1) if match else dn
+
+
+# Convenience alias for consistent PascalCase naming
+AclAbuseModule = ACLAbuseModule

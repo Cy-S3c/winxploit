@@ -18,8 +18,11 @@ to make informed decisions during engagements.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # OS version constants for readability
@@ -512,6 +515,12 @@ class PotatoEngine:
             if variant.notes:
                 reason_str += f".  Note: {variant.notes}"
 
+            # Build OPSEC justification explaining why this variant was
+            # selected and what its OPSEC implications are.
+            opsec_justification = self._build_opsec_justification(
+                variant, confidence, requirements, security_products,
+            )
+
             candidates.append({
                 "name": variant.name,
                 "module_path": variant.module_path,
@@ -521,6 +530,7 @@ class PotatoEngine:
                 "reason": reason_str,
                 "requirements": requirements,
                 "description": variant.description,
+                "opsec_justification": opsec_justification,
             })
 
         # Sort: primary by confidence (descending), secondary by OPSEC score
@@ -587,8 +597,232 @@ class PotatoEngine:
         return [v.name for v in self._variants]
 
     # ------------------------------------------------------------------
+    # Fallback execution
+    # ------------------------------------------------------------------
+
+    async def execute_with_fallback(
+        self,
+        session: Any,
+        variants: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Try Potato variants in ranked order until one succeeds.
+
+        Each variant is executed using the :meth:`BaseModule.safe_run`
+        pattern, which wraps execution in try/except with guaranteed
+        cleanup.  If a variant fails, the next one in the list is
+        attempted.
+
+        Args:
+            session: Active session to the target host.
+            variants: Ranked list of candidate dicts as returned by
+                :meth:`select`.  Each must contain at least ``name``
+                and ``module_path``.
+
+        Returns:
+            A dict with keys:
+
+            * ``success`` (bool): Whether any variant succeeded.
+            * ``variant_name`` (str): Name of the successful variant
+              (or empty if all failed).
+            * ``result``: The :class:`ModuleResult` from the successful
+              variant, or the last failure result.
+            * ``attempts`` (list[dict]): Log of all attempted variants
+              with their outcomes.
+        """
+        attempts: list[dict[str, Any]] = []
+
+        last_result = None
+        for candidate in variants:
+            variant_name = candidate["name"]
+            module_path = candidate["module_path"]
+            opsec_justification = candidate.get("opsec_justification", "")
+
+            logger.info(
+                "Attempting variant '%s' (confidence=%.1f%%, opsec=%s)",
+                variant_name,
+                candidate.get("confidence", 0) * 100,
+                candidate.get("opsec", "unknown"),
+            )
+            if opsec_justification:
+                logger.info("OPSEC justification: %s", opsec_justification)
+
+            try:
+                # Dynamically load and instantiate the module
+                module = self._load_module(module_path)
+                if module is None:
+                    logger.warning(
+                        "Could not load module for variant '%s' at path '%s'",
+                        variant_name,
+                        module_path,
+                    )
+                    attempts.append({
+                        "variant": variant_name,
+                        "success": False,
+                        "error": "Module could not be loaded",
+                    })
+                    continue
+
+                # Execute using safe_run (try/except with cleanup)
+                result = await module.safe_run(session)
+                last_result = result
+
+                success = getattr(result, "success", False)
+                attempts.append({
+                    "variant": variant_name,
+                    "success": success,
+                    "error": getattr(result, "error", "") if not success else "",
+                })
+
+                if success:
+                    logger.info(
+                        "Variant '%s' succeeded", variant_name,
+                    )
+                    return {
+                        "success": True,
+                        "variant_name": variant_name,
+                        "result": result,
+                        "attempts": attempts,
+                    }
+                else:
+                    logger.warning(
+                        "Variant '%s' failed: %s",
+                        variant_name,
+                        getattr(result, "error", "unknown error"),
+                    )
+
+            except Exception as exc:
+                logger.error(
+                    "Variant '%s' raised exception: %s",
+                    variant_name,
+                    exc,
+                )
+                attempts.append({
+                    "variant": variant_name,
+                    "success": False,
+                    "error": str(exc),
+                })
+
+        return {
+            "success": False,
+            "variant_name": "",
+            "result": last_result,
+            "attempts": attempts,
+        }
+
+    # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _load_module(module_path: str) -> Any | None:
+        """Dynamically load a Potato variant module by its path.
+
+        Args:
+            module_path: Module path (e.g. ``"escalation/potato/god_potato"``).
+
+        Returns:
+            An instantiated module object, or ``None`` on failure.
+        """
+        try:
+            # Convert module_path to Python import path
+            # e.g. "escalation/potato/god_potato" -> "winxploit.modules.escalation.potato.god_potato"
+            import importlib
+
+            py_path = "winxploit.modules." + module_path.replace("/", ".")
+            mod = importlib.import_module(py_path)
+
+            # Find the first BaseModule subclass in the module
+            for attr_name in dir(mod):
+                attr = getattr(mod, attr_name)
+                if (
+                    isinstance(attr, type)
+                    and attr_name != "PotatoModuleBase"
+                    and hasattr(attr, "run")
+                    and hasattr(attr, "check")
+                ):
+                    try:
+                        return attr()
+                    except Exception:
+                        continue
+            return None
+        except Exception as exc:
+            logger.debug("Failed to load module '%s': %s", module_path, exc)
+            return None
+
+    @staticmethod
+    def _build_opsec_justification(
+        variant: _VariantSpec,
+        confidence: float,
+        requirements: list[str],
+        security_products: list[str],
+    ) -> str:
+        """Build a human-readable OPSEC justification for variant selection.
+
+        Explains why this variant was chosen (or not) and its OPSEC
+        implications, including detection risk from observed security
+        products.
+
+        Args:
+            variant: The variant specification.
+            confidence: Computed confidence score.
+            requirements: List of unmet or notable requirements.
+            security_products: Normalised list of detected security products.
+
+        Returns:
+            A multi-sentence OPSEC justification string.
+        """
+        parts: list[str] = []
+
+        # OPSEC level explanation
+        opsec_descriptions = {
+            "stealth": "near-zero forensic footprint",
+            "low": "minimal artifacts; unlikely to trigger alerts",
+            "medium": "moderate artifacts; may trigger heuristic detections",
+            "high": "significant artifacts; likely to trigger EDR alerts",
+            "loud": "heavy network/system artifacts; very likely to be detected",
+        }
+        opsec_desc = opsec_descriptions.get(variant.opsec, "unknown impact")
+        parts.append(
+            f"{variant.name} has OPSEC rating '{variant.opsec}' ({opsec_desc})."
+        )
+
+        # Security product impact
+        if security_products:
+            parts.append(
+                f"Active security products: {', '.join(security_products)}."
+            )
+            penalties = []
+            for product in security_products:
+                penalty = _SECURITY_PRODUCT_PENALTIES.get(
+                    product, {}
+                ).get(variant.name, 0.0)
+                if penalty > 0:
+                    penalties.append(f"{product} (-{penalty:.0%})")
+            if penalties:
+                parts.append(
+                    f"Detection risk penalties: {'; '.join(penalties)}."
+                )
+        else:
+            parts.append("No security products detected on target.")
+
+        # Confidence assessment
+        if confidence >= 0.8:
+            parts.append("High confidence -- recommended for use.")
+        elif confidence >= 0.5:
+            parts.append("Moderate confidence -- viable but verify conditions.")
+        elif confidence >= 0.2:
+            parts.append("Low confidence -- consider alternatives first.")
+        else:
+            parts.append("Very low confidence -- not recommended.")
+
+        # Unmet requirements
+        if requirements:
+            parts.append(
+                f"Caveats: {'; '.join(requirements[:3])}"
+                + (" ..." if len(requirements) > 3 else "") + "."
+            )
+
+        return " ".join(parts)
 
     @staticmethod
     def _check_build(variant: _VariantSpec, build: int) -> bool:

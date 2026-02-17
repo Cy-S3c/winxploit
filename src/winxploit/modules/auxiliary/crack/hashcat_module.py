@@ -51,6 +51,7 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -454,6 +455,14 @@ class HashcatModule(BaseModule):
                 error=f"Hash file not found: {hash_file}",
             )
 
+        # Sanitize file paths to prevent injection
+        try:
+            sanitize_command_arg(hash_file)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Invalid HASH_FILE path: {exc}",
+            )
+
         # -- Read sample hashes for auto-detection ----------------------------
         hash_type_name = self.get_option("HASH_TYPE") or "auto"
         hash_mode: int | None = None
@@ -496,6 +505,7 @@ class HashcatModule(BaseModule):
         output_lines.append("")
 
         # -- Execute ----------------------------------------------------------
+        returncode: int = -1
         try:
             stdout, stderr, returncode = await self._execute_hashcat(cmd)
         except TimeoutError:
@@ -593,7 +603,7 @@ class HashcatModule(BaseModule):
                 cracked_count / total_hashes * 100, 2
             ) if total_hashes > 0 else 0.0,
             "cracked_entries": cracked,
-            "hashcat_returncode": returncode if "returncode" in dir() else None,
+            "hashcat_returncode": returncode,
             "potfile": self.get_option("POTFILE") or DEFAULT_POTFILE,
         }
 
@@ -668,10 +678,15 @@ class HashcatModule(BaseModule):
             if inc_max is not None:
                 cmd.extend(["--increment-max", str(inc_max)])
 
-        # Extra arguments
+        # Extra arguments (sanitize each token to prevent injection)
         extra_args = self.get_option("EXTRA_ARGS")
         if extra_args:
-            cmd.extend(extra_args.split())
+            for arg in extra_args.split():
+                try:
+                    sanitize_command_arg(arg)
+                except ValueError:
+                    continue  # Skip dangerous arguments silently
+                cmd.append(arg)
 
         # Positional: hash file and then wordlist/mask
         cmd.append(hash_file)

@@ -390,6 +390,110 @@ class BaseModule(abc.ABC):
         """
         return False
 
+    async def pre_flight_checks(self, session: SessionProtocol) -> list[str]:
+        """Run pre-flight defense posture checks before module execution.
+
+        Override in subclasses to add module-specific defense checks
+        (e.g., checking for ASR rules that block LSASS dumping).
+
+        The default implementation returns an empty list (no warnings).
+
+        Args:
+            session: An active session to the target host.
+
+        Returns:
+            A list of warning strings.  Empty means all clear.
+            Non-empty warnings are informational; they do NOT block
+            execution.  To block execution, raise an exception.
+        """
+        return []
+
+    async def cleanup_verify(self, session: SessionProtocol) -> bool:
+        """Verify that cleanup actually removed artifacts.
+
+        Called automatically after :meth:`cleanup` to confirm that
+        artifacts are truly gone.  Override in subclasses to implement
+        specific verification logic (e.g., checking registry keys,
+        verifying file deletion).
+
+        Args:
+            session: An active session to the target host.
+
+        Returns:
+            ``True`` if verification passed (artifacts are gone),
+            ``False`` if residual artifacts were detected.
+        """
+        return True
+
+    async def safe_run(self, session: SessionProtocol) -> ModuleResult:
+        """Execute :meth:`run` with guaranteed cleanup on crash.
+
+        This is the recommended entry point for the framework to invoke
+        modules.  It wraps ``run()`` in a ``try / finally`` block that
+        ensures ``cleanup()`` is always called when ``cleanup_supported``
+        is ``True``, even if ``run()`` raises an unhandled exception.
+
+        Sequence:
+            1. Validate options (``ensure_valid()``).
+            2. Call ``run(session)``.
+            3. On success: return the result.
+            4. On exception: attempt ``cleanup(session)``, then re-raise
+               or return a failure result depending on the error type.
+
+        This prevents the "dead session" problem where a module crashes
+        mid-exploitation and leaves artifacts, open handles, or temporary
+        files on the target with no cleanup.
+
+        Args:
+            session: An active session to the target host.
+
+        Returns:
+            The :class:`ModuleResult` from ``run()`` on success, or a
+            failure result wrapping the exception on error.
+        """
+        import logging
+        import traceback
+
+        _logger = logging.getLogger(f"winxploit.module.{self.name}")
+
+        self.ensure_valid()
+
+        try:
+            result = await self.run(session)
+            return result
+        except Exception as exc:
+            _logger.error(
+                "Module '%s' crashed during run(): %s",
+                self.name,
+                exc,
+            )
+            _logger.debug("Traceback:\n%s", traceback.format_exc())
+
+            # Guaranteed cleanup attempt.
+            if self.cleanup_supported:
+                try:
+                    _logger.info(
+                        "Attempting cleanup for crashed module '%s'...",
+                        self.name,
+                    )
+                    cleaned = await self.cleanup(session)
+                    if cleaned:
+                        _logger.info("Cleanup succeeded for '%s'.", self.name)
+                    else:
+                        _logger.warning(
+                            "Cleanup returned False for '%s'.", self.name
+                        )
+                except Exception as cleanup_exc:
+                    _logger.error(
+                        "Cleanup also failed for '%s': %s",
+                        self.name,
+                        cleanup_exc,
+                    )
+
+            return ModuleResult.failure(
+                f"Module crashed: {exc.__class__.__name__}: {exc}",
+            )
+
     # -- Display helpers -----------------------------------------------------
 
     def info(self) -> str:

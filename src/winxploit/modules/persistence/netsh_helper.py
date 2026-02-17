@@ -52,6 +52,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -226,6 +227,15 @@ class NetshHelperPersistence(BaseModule):
 
         dll_path = self.get_option("DLL_PATH")
         helper_name = self.get_option("HELPER_NAME")
+
+        # Sanitize user-provided inputs to prevent command injection
+        try:
+            dll_path = sanitize_command_arg(dll_path)
+            helper_name = sanitize_command_arg(helper_name)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input validation failed: {exc}"
+            )
 
         self._helper_name = helper_name
 

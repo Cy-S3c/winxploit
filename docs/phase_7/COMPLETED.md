@@ -1,7 +1,7 @@
 # Phase 7 -- Reporting, Polish & Release: Completed Items
 
-> **Last Updated:** 2026-02-16
-> **Status:** PHASE 7 COMPLETE
+> **Last Updated:** 2026-02-18
+> **Status:** PHASE 7 COMPLETE + POST-RELEASE v1.1.0
 
 ---
 
@@ -21,12 +21,12 @@
 
 ### Validation Results
 
-| Check | Result |
-|-------|--------|
-| Syntax Validation | 29/29 passed |
-| Import Validation | 29/29 passed |
-| Functional Validation | 19/19 passed |
-| Tests | 280/280 passed (6.12s) |
+| Check | v1.0.0 | v1.1.0 |
+|-------|--------|--------|
+| Syntax Validation | 29/29 passed | 318/318 passed |
+| Import Validation | 29/29 passed | 318/318 passed |
+| Functional Validation | 19/19 passed | 318/318 passed |
+| Tests | 280/280 passed (6.12s) | 725/725 passed (7.3s) |
 
 ---
 
@@ -158,4 +158,54 @@
 **v1.0.0 Released:** 2026-02-16
 **Release Date:** 2026-02-16
 **Total Output:** 46+ files, ~17,600+ lines
+**Signed off by:** v0rt3x
+
+---
+
+## Post-Release: v1.1.0 (2026-02-18)
+
+### Module Audit (133 modules, 124 files modified, +16,274/-3,038 lines)
+
+| # | Category | Modules | Key Changes |
+|---|----------|---------|-------------|
+| 1 | Shared Infrastructure | 2 new files | `utils/locale.py` (multi-locale parsing), `utils/defense_check.py` (EDR/ASR/PPL detection) |
+| 2 | UAC Bypasses | 7 | Multi-locale integrity levels, build number checks, payload factory integration |
+| 3 | Lateral Movement | 12 | Native SmbTransport/WmiTransport, input sanitization, exponential backoff |
+| 4 | Evasion | 8 | AMSI VirtualProtect fix, ETW prologue fix, MSHTA template fix, .NET 6+ detection |
+| 5 | Persistence | 11 | WMI timer fix, COM CLSID expansion, GUID-based task naming |
+| 6 | Credential | 16 | SAM RC4/DES decryption, kerberoast RC4 downgrade, WiFi locale parsing |
+| 7 | Recon | 9 | .NET 5+ detection, niche privileges, locale-aware parsing |
+| 8 | Registry + ADCS | 20 | WOW64 check, ADCS command injection in all 15 modules, GPO dead code removal |
+| 9 | AD Core | 6 | Native LDAP, DPAPI-NG, RBCD cleanup, UNC path fix |
+| 10 | Service + Token | 12 | Search order fix, KnownDLLs32, tasklist locale, multiple injection fallback |
+
+### New Feature Packages (24 new files)
+
+| # | Package | Files | Lines | Description |
+|---|---------|-------|-------|-------------|
+| 1 | `relay/` | 4 | ~2,337 | NTLM relay server (SMB/HTTP), RBCD/shadow cred/ADCS/SMB exec attacks, hash capture |
+| 2 | `payload/` | 7 | ~2,833 | Payload factory (DLL/EXE/MSI/PS1/BAT/VBS/HTA/SCT/INF), PE construction, encoders |
+| 3 | `modules/ad/sccm/` | 6 | ~4,567 | SCCM enumeration, NAA creds, client push, CMPivot, site takeover |
+| 4 | `modules/ad/azure/` | 6 | ~3,936 | PRT theft, AAD Connect, Seamless SSO, managed identity |
+| 5 | `modules/ad/relay/` | 3 | ~1,186 | Relay module + coerce-and-relay orchestration |
+| 6 | `modules/escalation/ppl/` | 2 | ~1,480 | PPL bypass (BYOVD, usermode, mimidrv) |
+| 7 | `modules/evasion/etw_ti.py` | 1 | ~986 | ETW-TI kernel bypass |
+| 8 | `credential/hive/dpapi_ng.py` | 1 | ~1,629 | DPAPI-NG (KDS root key, SP800-108 KDF, AES unwrap) |
+| 9 | `credential/kerberos/diamond_ticket.py` | 1 | ~1,812 | Diamond + Sapphire ticket forging |
+| 10 | `escalation/token/native_token.py` | 1 | ~1,512 | Ctypes-based token manipulation |
+
+### New Tests (7 files, 445 tests)
+
+| # | File | Tests | Coverage |
+|---|------|-------|----------|
+| 1 | `test_payload.py` | 52 | Payload factory, DLL generation, encoders, templates |
+| 2 | `test_relay.py` | 28 | Relay server, attacks, hash capture |
+| 3 | `test_sccm.py` | 28 | SCCM module metadata and options |
+| 4 | `test_azure.py` | 27 | Azure AD module metadata and options |
+| 5 | `test_advanced_modules.py` | 49 | PPL, ETW-TI, DPAPI-NG, diamond ticket, native token |
+| 6 | `test_transport_resilience.py` | 28 | Retry, circuit breaker, bulkhead |
+| 7 | `test_defense_check.py` + `test_locale_utils.py` | 46 | Defense posture, locale parsing |
+
+**v1.1.0 Complete:** 2026-02-18
+**Total Output:** 318 source files, ~176,015 lines | 28 test files, 725 tests
 **Signed off by:** v0rt3x

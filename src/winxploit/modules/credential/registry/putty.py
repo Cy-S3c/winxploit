@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import logging
 import re
 import urllib.parse
 from datetime import UTC, datetime
@@ -55,6 +56,9 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import get_reg_value, sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Registry paths
@@ -456,14 +460,9 @@ class PuTTYModule(BaseModule):
             }
 
             for value_name in _PUTTY_SESSION_VALUES:
-                match = re.search(
-                    rf"{re.escape(value_name)}\s+REG_\w+\s+(.*)",
-                    stdout_vals,
-                )
-                if match:
-                    val = match.group(1).strip()
-                    if val and val != "0":
-                        session_data[value_name.lower()] = val
+                val = get_reg_value(stdout_vals, value_name)
+                if val is not None and val.strip() and val.strip() != "0":
+                    session_data[value_name.lower()] = val.strip()
 
             # Map to standard field names
             hostname = session_data.get("hostname", "")
@@ -543,14 +542,9 @@ class PuTTYModule(BaseModule):
             }
 
             for value_name in _WINSCP_SESSION_VALUES:
-                match = re.search(
-                    rf"{re.escape(value_name)}\s+REG_\w+\s+(.*)",
-                    stdout_vals,
-                )
-                if match:
-                    val = match.group(1).strip()
-                    if val and val != "0":
-                        session_data[value_name.lower()] = val
+                val = get_reg_value(stdout_vals, value_name)
+                if val is not None and val.strip() and val.strip() != "0":
+                    session_data[value_name.lower()] = val.strip()
 
             hostname = session_data.get("hostname", "")
             username = session_data.get("username", "")
@@ -604,6 +598,11 @@ class PuTTYModule(BaseModule):
         for config_file in [_FILEZILLA_SITEMANAGER, _FILEZILLA_RECENTSERVERS]:
             config_path = f"%APPDATA%\\{config_file}"
 
+            try:
+                sanitize_command_arg(config_path)
+            except ValueError:
+                logger.warning("Skipping unsafe config path: %r", config_path)
+                continue
             stdout, _, rc = await self._exec(
                 session, f'type "{config_path}" 2>nul',
             )
@@ -718,20 +717,15 @@ class PuTTYModule(BaseModule):
             )
             return host_keys
 
-        for line in stdout.splitlines():
-            line = line.strip()
-            if not line or line.startswith("HKEY_"):
-                continue
-
-            # Format: rsa2@22:hostname REG_SZ 0x...
-            match = re.match(
-                r"(\w+)@(\d+):(\S+)\s+REG_SZ\s+(.+)", line,
-            )
+        from winxploit.utils.locale import parse_reg_query
+        for rv in parse_reg_query(stdout):
+            # Format of value name: rsa2@22:hostname
+            match = re.match(r"(\w+)@(\d+):(\S+)", rv.name)
             if match:
                 key_type = match.group(1)
                 port = match.group(2)
                 hostname = match.group(3)
-                fingerprint = match.group(4).strip()
+                fingerprint = rv.data.strip()
 
                 host_keys.append({
                     "hostname": hostname,

@@ -28,6 +28,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import sanitize_command_arg
 
 # Accounts considered high-privilege for task scheduling
 _HIGH_PRIV_ACCOUNTS: set[str] = {
@@ -394,7 +395,8 @@ class ScheduledTaskEnumeration(BaseModule):
             if check_count > max_checks:
                 break
 
-            cmd = f'icacls "{binary}" 2>nul'
+            safe_binary = sanitize_command_arg(binary)
+            cmd = f'icacls "{safe_binary}" 2>nul'
             result = await session.execute(cmd)
             if result.return_code != 0 or not result.stdout.strip():
                 continue

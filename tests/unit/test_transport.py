@@ -476,7 +476,7 @@ class TestTransportPool:
 
     async def test_acquire_creates_new_transport(self, mock_factory, mock_transport):
         mock_factory.create.return_value = mock_transport
-        pool = TransportPool(factory=mock_factory)
+        pool = TransportPool(factory=mock_factory, resilient=False)
 
         config = TransportConfig(host="10.0.0.5")
         cred = Credential(username="admin", password="pass")

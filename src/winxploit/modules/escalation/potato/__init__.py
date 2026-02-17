@@ -41,6 +41,7 @@ Individual Variants:
 from winxploit.modules.escalation.potato.base import PotatoModuleBase
 from winxploit.modules.escalation.potato.binary_manager import BinaryManager
 from winxploit.modules.escalation.potato.coerced_potato import CoercedPotato
+from winxploit.modules.escalation.potato.reflective_loader import ReflectiveLoader
 from winxploit.modules.escalation.potato.ef_potato import EfsPotato
 from winxploit.modules.escalation.potato.engine import PotatoEngine
 from winxploit.modules.escalation.potato.generic_potato import GenericPotato
@@ -59,6 +60,7 @@ __all__ = [
     "PotatoEngine",
     "PotatoModuleBase",
     "BinaryManager",
+    "ReflectiveLoader",
     # Individual variants (ordered by recommendation priority)
     "GodPotato",
     "CoercedPotato",

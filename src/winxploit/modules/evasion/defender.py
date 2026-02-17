@@ -51,6 +51,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -312,13 +313,24 @@ class DefenderEvasionModule(BaseModule):
         success = True
 
         for action_record in self._actions_taken:
-            action_record.get("type", "")
+            action_type = action_record.get("type", "")
             cleanup_cmd = action_record.get("cleanup_cmd", "")
 
             if cleanup_cmd:
                 _, stderr, rc = await self._exec(session, cleanup_cmd)
                 if rc != 0:
                     success = False
+                else:
+                    # Verify the cleanup actually took effect for key actions
+                    if action_type == "disable_realtime" or action_type == "disable_realtime_reg":
+                        verify_cmd = (
+                            'powershell.exe -NoProfile -NonInteractive -Command "'
+                            "(Get-MpPreference -ErrorAction SilentlyContinue)."
+                            'DisableRealtimeMonitoring"'
+                        )
+                        stdout, _, _ = await self._exec(session, verify_cmd)
+                        if "True" in (stdout or ""):
+                            success = False  # Cleanup did not take effect
 
         return success
 
@@ -336,8 +348,25 @@ class DefenderEvasionModule(BaseModule):
         output_lines.append("[*] Action: Add Defender Exclusions")
         any_success = False
 
-        # Add path exclusion
+        # Sanitize user inputs for exclusion path/process
         excl_path = self.get_option("EXCLUSION_PATH")
+        excl_process = self.get_option("EXCLUSION_PROCESS")
+
+        if excl_path:
+            try:
+                sanitize_command_arg(excl_path)
+            except ValueError as exc:
+                output_lines.append(f"[-] Invalid EXCLUSION_PATH: {exc}")
+                excl_path = None
+
+        if excl_process:
+            try:
+                sanitize_command_arg(excl_process)
+            except ValueError as exc:
+                output_lines.append(f"[-] Invalid EXCLUSION_PROCESS: {exc}")
+                excl_process = None
+
+        # Add path exclusion
         if excl_path:
             output_lines.append(f"[*] Adding path exclusion: {excl_path}")
             cmd = (
@@ -404,7 +433,6 @@ class DefenderEvasionModule(BaseModule):
                     )
 
         # Add process exclusion
-        excl_process = self.get_option("EXCLUSION_PROCESS")
         if excl_process:
             output_lines.append(f"[*] Adding process exclusion: {excl_process}")
             cmd = (

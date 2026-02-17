@@ -58,6 +58,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -865,6 +866,15 @@ class WordlistManagerModule(BaseModule):
             return ModuleResult.failure(
                 error="WORDLIST_PATH is required for the 'add' action.",
             )
+
+        # Sanitize file path to prevent injection
+        try:
+            sanitize_command_arg(path)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Invalid WORDLIST_PATH value: {exc}",
+            )
+
         if not name:
             name = Path(path).stem
 
@@ -943,6 +953,14 @@ class WordlistManagerModule(BaseModule):
             return ModuleResult.failure(
                 error="KEYWORDS is required for the 'generate' action. "
                 "Provide comma-separated keywords.",
+            )
+
+        # Sanitize keywords input
+        try:
+            sanitize_command_arg(keywords_raw)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Invalid KEYWORDS value: {exc}",
             )
 
         keywords = [k.strip() for k in keywords_raw.split(",") if k.strip()]

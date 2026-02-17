@@ -57,6 +57,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -248,6 +249,15 @@ class LSASecurityPackagePersistence(BaseModule):
 
         dll_path = self.get_option("DLL_PATH")
         package_name = self.get_option("PACKAGE_NAME")
+
+        # Sanitize user-provided inputs to prevent command injection
+        try:
+            dll_path = sanitize_command_arg(dll_path)
+            package_name = sanitize_command_arg(package_name)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input validation failed: {exc}"
+            )
 
         self._package_name = package_name
         dll_filename = dll_path.rsplit("\\", 1)[-1]

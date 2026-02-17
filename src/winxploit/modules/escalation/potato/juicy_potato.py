@@ -104,11 +104,21 @@ class JuicyPotato(PotatoModuleBase):
     # -- Check -------------------------------------------------------------
 
     async def check(self, session: Any) -> CheckResult:
-        """Check for SeImpersonatePrivilege and verify OS build <= 1809."""
+        """Check for SeImpersonatePrivilege, verify OS build < 1809, and
+        validate the configured CLSID.
+
+        JuicyPotato requires a valid DCOM CLSID that triggers SYSTEM-level
+        NTLM authentication.  An invalid or inaccessible CLSID will cause
+        the exploit to fail silently.
+        """
         base_check = await super().check(session)
         if not base_check.vulnerable:
             return base_check
 
+        details_parts: list[str] = []
+        confidence = 0.85
+
+        # OS build check
         try:
             stdout, _, _ = await self._exec(
                 session, "wmic os get BuildNumber /value"
@@ -117,27 +127,67 @@ class JuicyPotato(PotatoModuleBase):
                 for line in stdout.splitlines():
                     if "BuildNumber=" in line:
                         build = int(line.split("=")[1].strip())
-                        if build > 17763:  # > 1809
+                        if build >= 17763:  # >= 1809 (DCOM hardening)
                             return CheckResult.likely_vulnerable(
                                 confidence=0.20,
                                 details=(
-                                    f"OS build {build} is > 1809; "
+                                    f"OS build {build} is >= 1809; "
                                     f"JuicyPotato is likely blocked by "
                                     f"DCOM hardening.  Consider GodPotato "
                                     f"or RoguePotato."
                                 ),
                             )
-                        return CheckResult.likely_vulnerable(
-                            confidence=0.90,
-                            details=(
-                                f"OS build {build} is <= 1809; "
-                                f"JuicyPotato should work with a valid CLSID."
-                            ),
+                        details_parts.append(
+                            f"OS build {build} is < 1809 (compatible)"
                         )
         except Exception:
-            pass
+            details_parts.append("OS build check inconclusive")
+            confidence -= 0.10
 
-        return base_check
+        # CLSID pre-validation: verify the configured CLSID is accessible
+        clsid = self.get_option("CLSID")
+        if clsid:
+            try:
+                clsid_valid = await self._validate_clsid(session, clsid)
+                if clsid_valid:
+                    details_parts.append(
+                        f"CLSID {clsid} is accessible on target"
+                    )
+                else:
+                    details_parts.append(
+                        f"CLSID {clsid} may not be valid on target -- "
+                        f"consider trying alternative CLSIDs"
+                    )
+                    confidence -= 0.15
+            except Exception:
+                details_parts.append("CLSID validation inconclusive")
+        else:
+            details_parts.append(
+                "No CLSID configured -- a valid CLSID is required"
+            )
+            confidence -= 0.20
+
+        return CheckResult.likely_vulnerable(
+            confidence=confidence,
+            details="; ".join(details_parts),
+        )
+
+    async def _validate_clsid(self, session: Any, clsid: str) -> bool:
+        """Check if a DCOM CLSID is registered and accessible on the target.
+
+        Queries the registry to verify the CLSID exists under
+        ``HKCR\\CLSID``.
+
+        Args:
+            session: Active session.
+            clsid: CLSID string (e.g. ``"{4991d34b-...}"``).
+
+        Returns:
+            ``True`` if the CLSID appears to be registered.
+        """
+        cmd = f'reg query "HKCR\\CLSID\\{clsid}" /ve 2>nul'
+        stdout, _, rc = await self._exec(session, cmd)
+        return rc == 0 and clsid.lower() in stdout.lower() or "(default)" in stdout.lower()
 
     # -- Command args ------------------------------------------------------
 

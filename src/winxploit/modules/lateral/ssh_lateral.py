@@ -52,6 +52,7 @@ from winxploit.core.module_result import (
     ModuleResult,
     SessionInfo,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -60,19 +61,21 @@ from winxploit.core.module_result import (
 _DEFAULT_SSH_PORT = 22
 
 # SSH command templates
-_SSH_PASSWORD_CMD = (
-    'powershell.exe -NoProfile -Command "'
-    "$pw = ConvertTo-SecureString '{password}' -AsPlainText -Force; "
-    "$cred = New-Object System.Management.Automation.PSCredential("
-    "'{username}', $pw); "
-    # Use plink or ssh.exe depending on availability
-    "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL "
-    "-p {port} {username}@{host} '{command}'"
-    '"'
+#
+# NOTE: Password authentication via SSH requires ``sshpass`` for non-interactive
+# use.  The plain ``ssh`` command with ``-o BatchMode=no`` does not actually
+# supply the password -- it only allows the password prompt to appear, which
+# hangs in a non-interactive context.  If ``sshpass`` is not available, password
+# auth will fail and the module will suggest key-based authentication instead.
+
+_SSH_SSHPASS_CMD = (
+    "sshpass -p '{password}' ssh -o StrictHostKeyChecking=no "
+    '-o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 '
+    '-p {port} {username}@{host} "{command}"'
 )
 
 _SSH_EXEC_CMD = (
-    'ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL '
+    'ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null '
     '-o ConnectTimeout=10 -p {port} {auth_args} {username}@{host} "{command}"'
 )
 
@@ -290,6 +293,16 @@ class SSHLateralModule(BaseModule):
                 error="Either PASSWORD or KEY_FILE must be provided"
             )
 
+        # Sanitize user-supplied inputs to prevent command injection
+        try:
+            command = sanitize_command_arg(command)
+            if password:
+                password = sanitize_command_arg(password)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input sanitization failed: {exc}"
+            )
+
         auth_method = "key" if key_file else "password"
 
         try:
@@ -477,22 +490,37 @@ class SSHLateralModule(BaseModule):
     ) -> bool:
         """Test SSH authentication by executing a simple command."""
         try:
-            auth_args = ""
             if key_file:
                 auth_args = _SSH_KEY_AUTH.format(key_file=key_file)
+                cmd = _SSH_EXEC_CMD.format(
+                    port=port, auth_args=auth_args,
+                    username=username, host=host,
+                    command="echo SSH_AUTH_OK",
+                )
             elif password:
-                # For password auth, we use sshpass if available, otherwise
-                # attempt with ssh -o BatchMode=no
-                auth_args = "-o BatchMode=no"
-
-            cmd = _SSH_EXEC_CMD.format(
-                port=port, auth_args=auth_args,
-                username=username, host=host,
-                command="echo SSH_AUTH_OK",
-            )
+                # Use sshpass for non-interactive password auth
+                has_sshpass = await self._check_sshpass(session)
+                if not has_sshpass:
+                    return False
+                safe_pwd = password.replace("'", "'\\''")
+                cmd = _SSH_SSHPASS_CMD.format(
+                    password=safe_pwd, port=port,
+                    username=username, host=host,
+                    command="echo SSH_AUTH_OK",
+                )
+            else:
+                return False
 
             stdout, _, rc = await self._exec(session, cmd)
             return rc == 0 and "SSH_AUTH_OK" in (stdout or "")
+        except Exception:
+            return False
+
+    async def _check_sshpass(self, session: Any) -> bool:
+        """Check if sshpass is available on the system."""
+        try:
+            stdout, _, rc = await self._exec(session, "which sshpass 2>/dev/null")
+            return rc == 0 and bool(stdout.strip())
         except Exception:
             return False
 
@@ -508,21 +536,48 @@ class SSHLateralModule(BaseModule):
     ) -> dict[str, Any]:
         """Execute a command via SSH.
 
+        For key-based auth, uses ``ssh -i <key>``.
+        For password auth, uses ``sshpass`` for non-interactive password
+        delivery.  If ``sshpass`` is not available, returns an error
+        suggesting key-based auth.
+
         Returns:
             dict with ``success`` (bool), ``error`` (str), ``output`` (str).
         """
         try:
-            auth_args = ""
             if key_file:
                 auth_args = _SSH_KEY_AUTH.format(key_file=key_file)
+                ssh_cmd = _SSH_EXEC_CMD.format(
+                    port=port, auth_args=auth_args,
+                    username=username, host=host,
+                    command=command,
+                )
             elif password:
-                auth_args = "-o BatchMode=no"
-
-            ssh_cmd = _SSH_EXEC_CMD.format(
-                port=port, auth_args=auth_args,
-                username=username, host=host,
-                command=command,
-            )
+                # Password auth requires sshpass for non-interactive use
+                has_sshpass = await self._check_sshpass(session)
+                if not has_sshpass:
+                    return {
+                        "success": False,
+                        "error": (
+                            "Password auth requires 'sshpass' but it is "
+                            "not installed. Install it with "
+                            "'apt install sshpass' or use key-based auth "
+                            "(set KEY_FILE instead of PASSWORD)."
+                        ),
+                        "output": "",
+                    }
+                safe_pwd = password.replace("'", "'\\''")
+                ssh_cmd = _SSH_SSHPASS_CMD.format(
+                    password=safe_pwd, port=port,
+                    username=username, host=host,
+                    command=command,
+                )
+            else:
+                return {
+                    "success": False,
+                    "error": "No authentication method available",
+                    "output": "",
+                }
 
             stdout, stderr, rc = await self._exec(session, ssh_cmd)
 

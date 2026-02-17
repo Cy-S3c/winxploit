@@ -13,9 +13,9 @@ Developed by **D4RK V0RT3X** | [Hackchive Labs](https://github.com/Cy-S3c)
 
 ## Features
 
-- **150+ Modules** across 8 categories -- reconnaissance, privilege escalation,
+- **160+ Modules** across 10 categories -- reconnaissance, privilege escalation,
   credential harvesting, lateral movement, defense evasion, persistence,
-  Active Directory, and auxiliary utilities
+  Active Directory, NTLM relay, SCCM, and auxiliary utilities
 - **Metasploit-Style Console** -- familiar `use/set/run/back` workflow with
   tab-completion, syntax highlighting, and rich output formatting
 - **Potato Selection Engine** -- automated decision tree for potato-family
@@ -28,8 +28,16 @@ Developed by **D4RK V0RT3X** | [Hackchive Labs](https://github.com/Cy-S3c)
   to reuse, with verification and admin-on-host mapping
 - **AD Certificate Services** -- comprehensive ADCS attack coverage (ESC1-ESC13)
   with Certipy integration
-- **Multi-Transport** -- SMB, WinRM, PSRP, WMI, and SSH with pass-the-hash,
-  pass-the-ticket, and Kerberos authentication
+- **NTLM Relay Engine** -- SMB/HTTP relay with RBCD, shadow credential, ADCS
+  ESC8, and SMB exec attack handlers; coerce-and-relay orchestration
+- **Payload Generation** -- DLL, EXE, MSI, PS1, BAT, VBS, HTA, SCT, INF
+  payloads with XOR/UUID/IPv4 encoders and obfuscation
+- **SCCM & Azure AD** -- NAA credential extraction, CMPivot abuse, PRT theft,
+  AAD Connect exploitation, Seamless SSO silver tickets
+- **Multi-Transport** -- SMB, WinRM, PSRP, WMI, and SSH with native
+  pass-the-hash, pass-the-ticket, and Kerberos authentication
+- **Defense-Aware** -- EDR, ASR, AppLocker, WDAC, Credential Guard, and LSA
+  PPL pre-flight detection across all modules
 - **REST API & WebSocket** -- FastAPI-powered API for programmatic access and
   real-time event streaming
 - **Workspace Isolation** -- per-engagement databases, credentials, and
@@ -47,12 +55,14 @@ Developed by **D4RK V0RT3X** | [Hackchive Labs](https://github.com/Cy-S3c)
 | Category        | Count  | Description                                    |
 |-----------------|--------|------------------------------------------------|
 | Reconnaissance  | 10+    | System profiling, service enumeration, defense detection |
-| Escalation      | 40+    | Potato exploits, token abuse, UAC bypass, service hijacking, registry, kernel |
-| Credential      | 25+    | LSASS dumps, SAM/NTDS, Kerberoasting, DPAPI, browser creds, GPP |
-| Lateral         | 12+    | PsExec, WMIExec, SMBExec, pass-the-hash, pass-the-ticket, RDP |
-| Evasion         | 8+     | AMSI bypass, ETW patching, Defender disabling, AppLocker bypass |
+| Escalation      | 45+    | Potato exploits, token abuse, UAC bypass, service hijacking, registry, kernel, PPL bypass |
+| Credential      | 30+    | LSASS dumps, SAM/NTDS, Kerberoasting, DPAPI/DPAPI-NG, diamond tickets, browser creds |
+| Lateral         | 12+    | PsExec, WMIExec, SMBExec, native pass-the-hash, pass-the-ticket, RDP |
+| Evasion         | 10+    | AMSI bypass, ETW/ETW-TI patching, Defender disabling, AppLocker bypass |
 | Persistence     | 15+    | Registry run keys, scheduled tasks, services, WMI events, golden tickets |
-| AD              | 25+    | ADCS (ESC1-13), Kerberos delegation, ACL abuse, GPO abuse, coercion |
+| AD              | 30+    | ADCS (ESC1-13), SCCM, Azure AD, delegation, NTLM relay, coercion |
+| Relay           | 3+     | NTLM relay server, coerce-and-relay, hash capture |
+| Payload         | 1      | Factory for DLL/EXE/MSI/PS1/BAT/VBS/HTA/SCT/INF with encoders |
 | Auxiliary       | 5+     | Hash cracking (Hashcat/John), wordlist management, result import |
 
 ---
@@ -163,7 +173,7 @@ For the full architecture breakdown, see the
 | [Installation](https://Cy-S3c.github.io/winxploit/installation)         | Requirements, pip install, Docker      |
 | [Getting Started](https://Cy-S3c.github.io/winxploit/getting-started)   | First launch, workspaces, connections  |
 | [Commands](https://Cy-S3c.github.io/winxploit/commands)                 | Full console command reference         |
-| [Modules](https://Cy-S3c.github.io/winxploit/modules)                   | All 150+ modules by category           |
+| [Modules](https://Cy-S3c.github.io/winxploit/modules)                   | All 160+ modules by category           |
 | [Transports](https://Cy-S3c.github.io/winxploit/transports)             | Protocol capabilities & auth methods   |
 | [OPSEC Engine](https://Cy-S3c.github.io/winxploit/opsec)                | OPSEC profiles and best practices      |
 | [Attack Workflows](https://Cy-S3c.github.io/winxploit/attack-workflows) | Step-by-step engagement chains         |

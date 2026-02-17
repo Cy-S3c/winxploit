@@ -41,6 +41,7 @@ certificates for any identity indefinitely.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from typing import Any
 
@@ -60,6 +61,9 @@ from winxploit.core.module_result import (
     ModuleResult,
 )
 from winxploit.modules.ad.adcs.certipy_wrapper import CertipyWrapper
+from winxploit.utils.locale import sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 
 class ESC12Module(BaseModule):
@@ -157,13 +161,14 @@ class ESC12Module(BaseModule):
     async def check(self, session: Any) -> CheckResult:
         """Check if the CA PFX file is accessible and valid."""
         ca_pfx = self.get_option("CA_PFX")
+        s_ca_pfx = sanitize_command_arg(ca_pfx)
 
         try:
             result = await session.execute(
                 f"python3 -c \""
                 f"import os; "
-                f"exists = os.path.isfile('{ca_pfx}'); "
-                f"size = os.path.getsize('{ca_pfx}') if exists else 0; "
+                f"exists = os.path.isfile('{s_ca_pfx}'); "
+                f"size = os.path.getsize('{s_ca_pfx}') if exists else 0; "
                 f"print(f'exists={{exists}} size={{size}}')"
                 f"\""
             )

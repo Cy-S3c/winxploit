@@ -187,6 +187,24 @@ class TransportCapability(Enum):
     SHARE_ENUM = "share_enum"
 
 
+class TransportState(Enum):
+    """Connection lifecycle state for resilient transports.
+
+    State machine::
+
+        DISCONNECTED -> CONNECTING -> CONNECTED
+        CONNECTED -> RECONNECTING -> CONNECTED
+        CONNECTED -> DEAD
+        RECONNECTING -> DEAD
+    """
+
+    DISCONNECTED = "disconnected"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    RECONNECTING = "reconnecting"
+    DEAD = "dead"
+
+
 # ---------------------------------------------------------------------------
 # Exception hierarchy
 # ---------------------------------------------------------------------------
@@ -217,6 +235,15 @@ class FileTransferError(TransportError):
 
 class TimeoutError(TransportError):  # noqa: A001
     """Raised when an operation exceeds the configured timeout."""
+
+
+class CircuitOpenError(TransportError):
+    """Raised when the circuit breaker is OPEN and rejecting calls.
+
+    This fast-fails to prevent hammering a target that is clearly
+    unreachable (firewalled, rebooting, or dead), and avoids burning
+    credentials against account lockout policies.
+    """
 
 
 # ---------------------------------------------------------------------------

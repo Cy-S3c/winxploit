@@ -35,6 +35,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import parse_systeminfo, sanitize_command_arg
 
 
 class Patches(BaseModule):
@@ -446,12 +447,33 @@ class Patches(BaseModule):
 
     @staticmethod
     def _extract_field(systeminfo_output: str, field_name: str) -> str:
-        """Extract a named field value from systeminfo output."""
+        """Extract a named field value from systeminfo output.
+
+        Uses locale-aware :func:`parse_systeminfo` for known fields,
+        then falls back to raw line matching for others.
+        """
         if not systeminfo_output:
             return ""
+
+        # Use locale-aware parser for known fields
+        field_lower = field_name.lower()
+        if field_lower in ("os name",):
+            si = parse_systeminfo(systeminfo_output)
+            if si.os_name:
+                return si.os_name
+        elif field_lower in ("os version",):
+            si = parse_systeminfo(systeminfo_output)
+            if si.os_version:
+                return si.os_version
+        elif field_lower in ("host name", "hostname"):
+            si = parse_systeminfo(systeminfo_output)
+            if si.hostname:
+                return si.hostname
+
+        # Fallback: raw line matching
         for line in systeminfo_output.splitlines():
             line = line.strip()
-            if line.lower().startswith(field_name.lower()):
+            if line.lower().startswith(field_lower):
                 _, _, value = line.partition(":")
                 return value.strip()
         return ""
@@ -532,16 +554,26 @@ class Patches(BaseModule):
     @staticmethod
     def _parse_systeminfo_hotfixes(systeminfo_output: str) -> list[str]:
         """Extract KB IDs from systeminfo ``Hotfix(s)`` section as a
-        fallback when wmic is not available."""
-        hotfixes: list[str] = []
-        if not systeminfo_output:
-            return hotfixes
+        fallback when wmic is not available.
 
+        Uses :func:`parse_systeminfo` for locale-aware hotfix extraction,
+        then falls back to manual parsing if needed.
+        """
+        if not systeminfo_output:
+            return []
+
+        # Use locale-aware parser first
+        si = parse_systeminfo(systeminfo_output)
+        if si.hotfixes:
+            return si.hotfixes
+
+        # Fallback: manual parsing for edge cases
+        hotfixes: list[str] = []
         in_hotfix_section = False
         for line in systeminfo_output.splitlines():
             stripped = line.strip()
 
-            if stripped.lower().startswith("hotfix(s)"):
+            if stripped.lower().startswith("hotfix(s)") or "correctif" in stripped.lower():
                 in_hotfix_section = True
                 continue
 
@@ -553,7 +585,6 @@ class Patches(BaseModule):
                     hotfixes.append(kb_match.group(1).upper())
                 elif stripped and not stripped.startswith("["):
                     # End of hotfix section (next field started)
-                    # But only if the line doesn't look like a continuation
                     if ":" in stripped and not stripped.startswith(" "):
                         in_hotfix_section = False
 

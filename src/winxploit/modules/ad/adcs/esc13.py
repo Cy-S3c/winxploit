@@ -41,6 +41,8 @@ the linked group for the duration of the certificate's validity.
 
 from __future__ import annotations
 
+import json
+import logging
 from datetime import UTC, datetime
 from typing import Any
 
@@ -60,6 +62,9 @@ from winxploit.core.module_result import (
     ModuleResult,
 )
 from winxploit.modules.ad.adcs.certipy_wrapper import CertipyWrapper
+from winxploit.utils.locale import sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 
 class ESC13Module(BaseModule):
@@ -385,17 +390,21 @@ class ESC13Module(BaseModule):
         self, session: Any, domain: str, dc: str,
     ) -> list[dict[str, str]]:
         """Enumerate OID objects with msDS-OIDToGroupLink set."""
-        base_dn = ",".join(f"DC={p}" for p in domain.split("."))
+        # Sanitize all user-controlled inputs to prevent command injection
+        s_dc = sanitize_command_arg(dc)
+        s_domain = sanitize_command_arg(domain)
+        s_username = sanitize_command_arg(self.get_option("USERNAME"))
+        s_password = sanitize_command_arg(self.get_option("PASSWORD") or "")
+
+        base_dn = ",".join(f"DC={p}" for p in s_domain.split("."))
         config_dn = f"CN=OID,CN=Public Key Services,CN=Services,CN=Configuration,{base_dn}"
-        username = self.get_option("USERNAME")
-        password = self.get_option("PASSWORD") or ""
 
         cmd = (
             f"python3 -c \""
             f"import ldap3, json; "
-            f"s = ldap3.Server('{dc}', get_info=ldap3.ALL); "
-            f"c = ldap3.Connection(s, user='{domain}\\\\{username}', "
-            f"password='{password}', auto_bind=True); "
+            f"s = ldap3.Server('{s_dc}', get_info=ldap3.ALL); "
+            f"c = ldap3.Connection(s, user='{s_domain}\\\\{s_username}', "
+            f"password='{s_password}', auto_bind=True); "
             f"c.search('{config_dn}', "
             f"'(msDS-OIDToGroupLink=*)', "
             f"attributes=['msPKI-Cert-Template-OID', 'msDS-OIDToGroupLink', 'displayName']); "
@@ -413,10 +422,9 @@ class ESC13Module(BaseModule):
             result = await session.execute(cmd)
             stdout = result.stdout if hasattr(result, "stdout") else str(result)
             if stdout.strip():
-                import json
                 return json.loads(stdout.strip())
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.error("OID group link enumeration failed: %s", exc)
         return []
 
     def _build_wrapper(self) -> CertipyWrapper:

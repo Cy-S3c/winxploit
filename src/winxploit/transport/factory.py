@@ -32,6 +32,7 @@ from winxploit.transport.base import (
     TransportConfig,
     TransportProtocol,
 )
+from winxploit.transport.resilience import ResilientTransport, wrap_resilient
 
 logger = logging.getLogger(__name__)
 
@@ -274,9 +275,11 @@ class TransportPool:
         *,
         max_per_key: int = 5,
         factory: TransportFactory | None = None,
+        resilient: bool = True,
     ) -> None:
         self._max_per_key = max_per_key
         self._factory = factory or TransportFactory()
+        self._resilient = resilient
         # Keyed by (host, protocol.value)
         self._pool: dict[tuple[str, str], list[_PoolEntry]] = defaultdict(list)
         self._lock = asyncio.Lock()
@@ -327,7 +330,19 @@ class TransportPool:
                     )
 
         # Create outside the lock so we do not block other keys.
-        transport = self._factory.create(protocol)
+        raw_transport = self._factory.create(protocol)
+
+        # Wrap with resilience layer for automatic retry, reconnect,
+        # keep-alive heartbeat, and circuit-breaker protection.
+        if self._resilient:
+            transport = wrap_resilient(
+                raw_transport,
+                config,
+                keepalive_interval=30.0,
+            )
+        else:
+            transport = raw_transport
+
         await transport.connect(config, credential)
 
         async with self._lock:

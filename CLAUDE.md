@@ -10,17 +10,27 @@ Winxploit is a unified, Linux-based Windows privilege escalation framework for a
 
 ```
 Winxploit/
-├── src/winxploit/           # Main source code
+├── src/winxploit/           # Main source code (318 files, ~176K lines)
 │   ├── core/                # Module system, event bus, config, workspace (8 files)
 │   ├── console/             # CLI/TUI with prompt_toolkit + rich (6 files)
-│   ├── transport/           # Protocol adapters: SMB, WinRM, WMI, SSH (7 files)
+│   ├── transport/           # Protocol adapters: SMB, WinRM, WMI, SSH + resilience (8 files)
 │   ├── session/             # Session management and background jobs (4 files)
 │   ├── credentials/         # Credential store, detection, conversion (5 files)
 │   ├── database/            # SQLAlchemy models, engine, repositories (4 files)
-│   ├── modules/             # Escalation, recon, harvest, lateral, etc.
-│   └── utils/               # Logging, network, crypto, formatting (5 files)
-├── tests/                   # pytest test suite
-├── docs/phase_{1..7}/       # Phase tracking docs (PHASE_PLAN, PROGRESS, COMPLETED, ISSUES, TODO)
+│   ├── relay/               # NTLM relay engine: server, attacks, hash capture (4 files)
+│   ├── payload/             # Payload factory: DLL/EXE/MSI/script generation + encoders (7 files)
+│   ├── modules/             # 160+ modules across 10 categories
+│   │   ├── recon/           # System profiling, service/network/defense enumeration
+│   │   ├── escalation/      # Potato, token, UAC, service, registry, kernel, PPL
+│   │   ├── credential/      # LSASS, hive, kerberos, file, registry credential extraction
+│   │   ├── lateral/         # PsExec, SMBExec, WMIExec, PtH, PtT, RDP, SSH
+│   │   ├── evasion/         # AMSI, ETW, ETW-TI, Defender, AppLocker, CLM, Sysmon
+│   │   ├── persistence/     # Registry, services, scheduled tasks, WMI, COM, golden ticket
+│   │   ├── ad/              # ADCS (ESC1-13), SCCM, Azure AD, delegation, relay, coercion
+│   │   └── auxiliary/       # Hash cracking, wordlist management
+│   └── utils/               # Logging, network, crypto, formatting, locale, defense_check (7 files)
+├── tests/                   # 725 tests across 28 files
+├── docs/phase_{1..7}/       # Phase tracking docs
 ├── config/                  # Default configuration
 ├── pyproject.toml           # Package definition
 └── .venv/                   # Virtual environment
@@ -80,7 +90,7 @@ Each phase has docs in `docs/phase_N/` containing:
 - `ISSUES.md` — Known issues and bugs
 - `TODO.md` — Granular task checklists
 
-**Current phase**: Phase 1 (Foundation) — COMPLETE. Phase 2 (Reconnaissance & Profiling) is next.
+**Current status**: All 7 phases complete. Post-release: full module audit (v1.1.0) + 10 new feature packages.
 
 ## Technology Stack
 

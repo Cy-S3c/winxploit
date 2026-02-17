@@ -52,6 +52,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -332,6 +333,12 @@ class LoggingEvasionModule(BaseModule):
         logs_to_clear = list(_LOG_NAMES.values()) if log_name == "all" else [_LOG_NAMES.get(log_name, log_name)]
 
         for log in logs_to_clear:
+            # Sanitize log name to prevent injection
+            try:
+                sanitize_command_arg(log)
+            except ValueError:
+                output_lines.append(f"[-] Invalid log name: {log}")
+                continue
             output_lines.append(f"[*] Clearing: {log}")
 
             # Use wevtutil for standard logs

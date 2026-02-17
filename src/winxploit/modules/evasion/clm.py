@@ -50,6 +50,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # PowerShell templates
@@ -248,6 +249,18 @@ class CLMBypassModule(BaseModule):
         output_lines.append("  CLM BYPASS")
         output_lines.append("=" * 70)
         output_lines.append("")
+
+        # Sanitize the user-supplied command to prevent injection
+        # Note: we only reject injection metacharacters; the command
+        # itself is intended to be executed so we allow most content
+        try:
+            sanitize_command_arg(command)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Invalid COMMAND option: {exc}",
+                output="\n".join(output_lines),
+            )
+
         output_lines.append(f"[*] Command to execute: {command}")
         output_lines.append("")
 
@@ -428,9 +441,14 @@ class CLMBypassModule(BaseModule):
         PowerShell 2.0 predates CLM and always runs in Full Language
         Mode.  This technique requires the .NET Framework 2.0 optional
         feature to be installed on the target.
+
+        NOTE: PowerShell v2 is deprecated and removed in recent Windows
+        builds.  Many hardened environments explicitly disable it via
+        Group Policy or DISM.  This technique is a fallback.
         """
         output_lines.append("[*] Technique: PowerShell v2 Downgrade Attack")
-        output_lines.append("[*] Checking .NET 2.0 availability ...")
+        output_lines.append("[!] WARNING: PowerShell v2 is deprecated and may not be available")
+        output_lines.append("[*] Checking .NET 2.0 / 3.5 availability ...")
 
         # Check if .NET 2.0 is available
         check_cmd = (
@@ -439,8 +457,19 @@ class CLMBypassModule(BaseModule):
         )
         stdout, _, rc = await self._exec(session, check_cmd)
 
-        if rc != 0 or "0x1" not in (stdout or ""):
-            output_lines.append("[-] .NET Framework 2.0 is not installed -- downgrade not possible")
+        # Also check .NET 3.5 which includes 2.0
+        check_35_cmd = (
+            'reg query "HKLM\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v3.5" '
+            '/v Install 2>nul'
+        )
+        stdout35, _, rc35 = await self._exec(session, check_35_cmd)
+
+        net2_available = (rc == 0 and "0x1" in (stdout or "")) or (
+            rc35 == 0 and "0x1" in (stdout35 or "")
+        )
+
+        if not net2_available:
+            output_lines.append("[-] .NET Framework 2.0/3.5 is not installed -- downgrade not possible")
             # Check if PowerShell v2 engine is available
             ps2_check = (
                 'powershell.exe -NoProfile -NonInteractive -Command '

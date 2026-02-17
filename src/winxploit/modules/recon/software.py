@@ -38,6 +38,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Interesting software patterns (regex, lower-cased match)
@@ -497,8 +498,9 @@ class Software(BaseModule):
         """
         software: list[dict[str, str]] = []
 
+        safe_key_path = sanitize_command_arg(key_path)
         stdout, _, rc = await self._exec(
-            session, f'reg query "{key_path}" /s'
+            session, f'reg query "{safe_key_path}" /s'
         )
         if rc != 0 or not stdout.strip():
             return software

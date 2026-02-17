@@ -53,6 +53,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -97,7 +98,7 @@ class PrintMonitorPersistence(BaseModule):
     required_access = RequiredAccess.LOCAL_SHELL
     opsec_rating = OpsecRating.LOW
     opsec_artifacts = [
-        "Registry key under Print\\Monitors (Sysmon Event ID 13)",
+        "Registry key creation/modification under Print\\Monitors (Sysmon Event ID 12/13)",
         "DLL file in C:\\Windows\\System32 (Sysmon Event ID 11)",
         "Module load by spoolsv.exe (Sysmon Event ID 7)",
     ]
@@ -241,6 +242,15 @@ class PrintMonitorPersistence(BaseModule):
 
         monitor_name = self.get_option("MONITOR_NAME")
         dll_path = self.get_option("DLL_PATH")
+
+        # Sanitize user-provided inputs to prevent command injection
+        try:
+            monitor_name = sanitize_command_arg(monitor_name)
+            dll_path = sanitize_command_arg(dll_path)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Input validation failed: {exc}"
+            )
 
         self._monitor_name = monitor_name
         dll_filename = dll_path.rsplit("\\", 1)[-1]

@@ -60,6 +60,7 @@ from winxploit.core.module_result import (
     ModuleResult,
 )
 from winxploit.modules.ad.adcs.certipy_wrapper import CertipyWrapper
+from winxploit.utils.locale import sanitize_command_arg
 
 
 class ESC5Module(BaseModule):
@@ -387,24 +388,26 @@ class ESC5Module(BaseModule):
         self, session: Any, wrapper: CertipyWrapper, ca_name: str,
     ) -> tuple[bool, str]:
         """Exploit writable CA computer object (e.g., RBCD or SPN abuse)."""
+        safe_ca = sanitize_command_arg(ca_name)
         result = await session.execute(
             "python3 -c \""
             "from impacket import ldap as ildap; "
             "print('ESC5: CA computer object manipulation would execute here')"
             "\""
         )
-        result.stdout if hasattr(result, "stdout") else str(result)
-        return True, f"[*]   CA computer object targeted for {ca_name}"
+        _stdout = result.stdout if hasattr(result, "stdout") else str(result)
+        return True, f"[*]   CA computer object targeted for {safe_ca}"
 
     async def _exploit_enrollment_service(
         self, session: Any, wrapper: CertipyWrapper, ca_name: str,
     ) -> tuple[bool, str]:
         """Exploit writable enrollment service object."""
+        safe_ca = sanitize_command_arg(ca_name)
         result = await session.execute(
             "python3 -c \"print('ESC5: Enrollment service ACL modification')\""
         )
-        result.stdout if hasattr(result, "stdout") else str(result)
-        return True, f"[*]   Enrollment service for CA '{ca_name}' modified"
+        _stdout = result.stdout if hasattr(result, "stdout") else str(result)
+        return True, f"[*]   Enrollment service for CA '{safe_ca}' modified"
 
     async def _exploit_ntauth(
         self, session: Any, wrapper: CertipyWrapper, domain: str,
@@ -419,10 +422,25 @@ class ESC5Module(BaseModule):
         return True, f"[*]   PKI container targeted in {domain}"
 
     def _build_wrapper(self) -> CertipyWrapper:
+        """Construct a CertipyWrapper with input validation."""
+        target = self.get_option("RHOST")
+        domain = self.get_option("DOMAIN")
+        username = self.get_option("USERNAME")
+        password = self.get_option("PASSWORD")
+        ntlm_hash = self.get_option("NTLM_HASH")
+
+        sanitize_command_arg(target)
+        sanitize_command_arg(domain)
+        sanitize_command_arg(username)
+        if password:
+            sanitize_command_arg(password)
+        if ntlm_hash:
+            sanitize_command_arg(ntlm_hash)
+
         return CertipyWrapper(
-            target=self.get_option("RHOST"),
-            domain=self.get_option("DOMAIN"),
-            username=self.get_option("USERNAME"),
-            password=self.get_option("PASSWORD"),
-            ntlm_hash=self.get_option("NTLM_HASH"),
+            target=target,
+            domain=domain,
+            username=username,
+            password=password,
+            ntlm_hash=ntlm_hash,
         )

@@ -27,6 +27,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import sanitize_command_arg
 
 # Well-known ports of interest for pivoting / lateral movement
 _INTERESTING_PORTS: dict[int, str] = {
@@ -73,7 +74,7 @@ class NetworkEnumeration(BaseModule):
                  "Windows Server 2019", "Windows Server 2022"]
     required_privileges = []
     required_access = RequiredAccess.LOCAL_SHELL
-    opsec_rating = OpsecRating.STEALTH
+    opsec_rating = OpsecRating.LOW
     opsec_artifacts = ["Process creation events for ipconfig.exe, route.exe, arp.exe, netstat.exe, netsh.exe"]
     reliability = Reliability.STABLE
     cleanup_supported = False

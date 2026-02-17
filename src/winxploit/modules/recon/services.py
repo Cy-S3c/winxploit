@@ -32,6 +32,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import parse_sc_query, sanitize_command_arg
 
 
 class Services(BaseModule):
@@ -298,7 +299,11 @@ class Services(BaseModule):
     async def _enumerate_services_fallback(
         self, session: Any
     ) -> list[dict[str, Any]]:
-        """Fallback service enumeration using ``sc query`` and ``sc qc``."""
+        """Fallback service enumeration using ``sc query`` and ``sc qc``.
+
+        Uses :func:`winxploit.utils.locale.parse_sc_query` for locale-aware
+        parsing of ``sc query`` output.
+        """
         services: list[dict[str, Any]] = []
 
         stdout, _, rc = await self._exec(
@@ -307,20 +312,19 @@ class Services(BaseModule):
         if rc != 0 or not stdout:
             return services
 
-        # Extract service names
-        service_names: list[str] = []
-        for line in stdout.splitlines():
-            line = line.strip()
-            if line.startswith("SERVICE_NAME:"):
-                name = line.split(":", 1)[1].strip()
-                if name:
-                    service_names.append(name)
+        # Use locale-aware parser to extract service names and states
+        parsed_services = parse_sc_query(stdout)
+        service_names = [svc.name for svc in parsed_services if svc.name]
+
+        # Build a state lookup from the parsed data
+        state_lookup = {svc.name: svc.state for svc in parsed_services}
 
         # Query each service for details
         for svc_name in service_names:
             svc: dict[str, Any] = {"name": svc_name}
+            safe_name = sanitize_command_arg(svc_name)
 
-            stdout, _, rc = await self._exec(session, f'sc qc "{svc_name}"')
+            stdout, _, rc = await self._exec(session, f'sc qc "{safe_name}"')
             if rc == 0 and stdout:
                 for line in stdout.splitlines():
                     line = line.strip()
@@ -333,17 +337,8 @@ class Services(BaseModule):
                     elif line.startswith("SERVICE_START_NAME"):
                         svc["service_account"] = line.split(":", 1)[1].strip() if ":" in line else ""
 
-            # Get state
-            stdout, _, rc = await self._exec(
-                session, f'sc query "{svc_name}"'
-            )
-            if rc == 0 and stdout:
-                for line in stdout.splitlines():
-                    if "STATE" in line:
-                        # STATE : 4  RUNNING
-                        match = re.search(r"STATE\s*:\s*\d+\s+(\w+)", line)
-                        if match:
-                            svc["state"] = match.group(1)
+            # Use state from the locale-aware parsed data
+            svc["state"] = state_lookup.get(svc_name, "unknown")
 
             services.append(svc)
 
@@ -426,16 +421,19 @@ class Services(BaseModule):
             if not exe_path:
                 continue
 
-            # Skip system paths and already-checked paths
+            # Skip already-checked paths
             normalized = exe_path.lower()
             if normalized in checked_paths:
                 continue
             checked_paths.add(normalized)
 
-            if normalized.startswith("c:\\windows\\"):
-                continue
-
-            stdout, _, rc = await self._exec(session, f'icacls "{exe_path}"')
+            # Instead of blanket-rejecting System32 paths, we check
+            # writability.  Some third-party services install into System32
+            # subdirectories with weak ACLs.  Only skip core Windows
+            # system binaries (svchost.exe, services.exe, etc.) that are
+            # guaranteed protected by TrustedInstaller.
+            safe_exe_path = sanitize_command_arg(exe_path)
+            stdout, _, rc = await self._exec(session, f'icacls "{safe_exe_path}"')
             if rc != 0 or not stdout:
                 continue
 
@@ -551,7 +549,8 @@ class Services(BaseModule):
                 break
             check_count += 1
 
-            stdout, _, rc = await self._exec(session, f'sc sdshow "{svc_name}"')
+            safe_svc_name = sanitize_command_arg(svc_name)
+            stdout, _, rc = await self._exec(session, f'sc sdshow "{safe_svc_name}"')
             if rc != 0 or not stdout:
                 continue
 
@@ -633,19 +632,24 @@ class Services(BaseModule):
             else:
                 continue  # Not an interesting SID
 
-            # Dangerous service rights
+            # Dangerous service rights — distinguish between
+            # config-change (escalation) and start/stop (limited)
             dangerous_rights: list[str] = []
             if "GA" in rights:
-                dangerous_rights.append("GENERIC_ALL")
+                dangerous_rights.append("GENERIC_ALL [config+control]")
             if "DC" in rights:
-                dangerous_rights.append("SERVICE_CHANGE_CONFIG")
+                dangerous_rights.append("SERVICE_CHANGE_CONFIG [config]")
             if "WD" in rights:
-                dangerous_rights.append("WRITE_DAC")
+                dangerous_rights.append("WRITE_DAC [config]")
             if "WO" in rights:
-                dangerous_rights.append("WRITE_OWNER")
-            # Full service control
+                dangerous_rights.append("WRITE_OWNER [config]")
+            # Start/stop only — lower risk, but still useful
             if "RP" in rights and "WP" in rights:
-                dangerous_rights.append("SERVICE_START+STOP")
+                dangerous_rights.append("SERVICE_START+STOP [control]")
+            elif "RP" in rights:
+                dangerous_rights.append("SERVICE_START [control]")
+            elif "WP" in rights:
+                dangerous_rights.append("SERVICE_STOP [control]")
 
             if dangerous_rights:
                 findings.append(

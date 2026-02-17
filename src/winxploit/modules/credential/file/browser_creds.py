@@ -38,6 +38,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import json
+import logging
 import os
 import tempfile
 from datetime import UTC, datetime
@@ -55,6 +56,9 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Browser profile directory patterns
@@ -315,7 +319,7 @@ class BrowserCredsModule(BaseModule):
 
         browsers_opt = (self.get_option("BROWSERS") or "all").lower()
         target_browsers = self._parse_browser_option(browsers_opt)
-        self.get_option("INCLUDE_COOKIES")
+        include_cookies = self.get_option("INCLUDE_COOKIES")
         all_users = self.get_option("ALL_USERS")
 
         output_lines.append(
@@ -504,9 +508,14 @@ class BrowserCredsModule(BaseModule):
                     if name and name.lower() not in (
                         "public", "default", "default user", "all users",
                     ):
+                        try:
+                            safe_name = sanitize_command_arg(name)
+                        except ValueError:
+                            logger.warning("Skipping profile with unsafe name: %r", name)
+                            continue
                         profiles.append({
-                            "username": name,
-                            "path": f"C:\\Users\\{name}",
+                            "username": safe_name,
+                            "path": f"C:\\Users\\{safe_name}",
                         })
         else:
             stdout, _, _ = await self._exec(session, "echo %USERPROFILE%")
@@ -709,8 +718,8 @@ class BrowserCredsModule(BaseModule):
 
             conn.close()
 
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Chromium Login Data parsing error: %s", exc)
 
         return credentials
 
@@ -852,8 +861,8 @@ class BrowserCredsModule(BaseModule):
                     "time_last_used": str(time_last_used),
                 })
 
-        except (json.JSONDecodeError, OSError):
-            pass
+        except (json.JSONDecodeError, OSError) as exc:
+            logger.debug("Firefox logins.json parsing error: %s", exc)
 
         return credentials
 

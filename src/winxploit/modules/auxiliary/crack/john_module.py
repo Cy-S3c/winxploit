@@ -53,6 +53,7 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -470,6 +471,14 @@ class JohnModule(BaseModule):
                 error=f"Hash file not found: {hash_file}",
             )
 
+        # Sanitize file paths to prevent injection
+        try:
+            sanitize_command_arg(hash_file)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Invalid HASH_FILE path: {exc}",
+            )
+
         # -- Detect hash format ----------------------------------------------
         hash_format_name = self.get_option("HASH_FORMAT") or "auto"
         john_format: str = ""
@@ -729,10 +738,15 @@ class JohnModule(BaseModule):
         if max_length is not None:
             cmd.append(f"--max-length={max_length}")
 
-        # Extra arguments
+        # Extra arguments (sanitize each token to prevent injection)
         extra_args = self.get_option("EXTRA_ARGS")
         if extra_args:
-            cmd.extend(extra_args.split())
+            for arg in extra_args.split():
+                try:
+                    sanitize_command_arg(arg)
+                except ValueError:
+                    continue  # Skip dangerous arguments silently
+                cmd.append(arg)
 
         # Positional: hash file
         cmd.append(hash_file)

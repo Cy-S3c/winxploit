@@ -29,6 +29,7 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.locale import sanitize_command_arg
 
 # Known Microsoft driver path prefixes (used to classify first-party drivers)
 _MICROSOFT_PATH_PATTERNS: list[str] = [
@@ -453,7 +454,8 @@ class DriverEnumeration(BaseModule):
             if max_checks and check_count > max_checks:
                 break
 
-            cmd = f'certutil -hashfile "{file_path}" SHA256 2>nul'
+            safe_path = sanitize_command_arg(file_path)
+            cmd = f'certutil -hashfile "{safe_path}" SHA256 2>nul'
             result = await session.execute(cmd)
             if result.return_code == 0 and result.stdout.strip():
                 hash_value = self._parse_certutil_hash(result.stdout)

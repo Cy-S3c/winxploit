@@ -39,6 +39,15 @@ from winxploit.utils.formatting import (
     success,
     warning,
 )
+from winxploit.utils.locale import (
+    is_system_user,
+    parse_reg_query,
+    parse_sc_query,
+    parse_systeminfo,
+    parse_tasklist,
+    parse_whoami_priv,
+    sanitize_command_arg,
+)
 from winxploit.utils.logging import get_logger, setup_logging
 from winxploit.utils.network import (
     get_local_interface,
@@ -49,6 +58,14 @@ from winxploit.utils.network import (
 )
 
 __all__: list[str] = [
+    # locale
+    "is_system_user",
+    "parse_reg_query",
+    "parse_sc_query",
+    "parse_systeminfo",
+    "parse_tasklist",
+    "parse_whoami_priv",
+    "sanitize_command_arg",
     # logging
     "get_logger",
     "setup_logging",

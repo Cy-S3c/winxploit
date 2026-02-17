@@ -39,6 +39,7 @@ MITRE ATT&CK: T1552.003 (Unsecured Credentials: Bash History)
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import UTC, datetime
 from typing import Any
@@ -55,6 +56,9 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # PowerShell history file location (relative to user profile)
@@ -392,9 +396,14 @@ class PSHistoryModule(BaseModule):
                 output_lines.append(f"\n[*] Reading history for: {hf_user}")
                 output_lines.append(f"    File: {hf_path}")
 
-                # Read the history file
+                # Read the history file (sanitize path)
+                try:
+                    safe_path = sanitize_command_arg(hf_path)
+                except ValueError:
+                    output_lines.append(f"    [-] Unsafe file path: {hf_path}")
+                    continue
                 stdout, _, rc = await self._exec(
-                    session, f'type "{hf_path}" 2>nul',
+                    session, f'type "{safe_path}" 2>nul',
                 )
                 if rc != 0 or not stdout:
                     output_lines.append("    [-] Unable to read file")
@@ -550,6 +559,11 @@ class PSHistoryModule(BaseModule):
                 ]
 
                 for profile in profiles:
+                    try:
+                        sanitize_command_arg(profile)
+                    except ValueError:
+                        logger.warning("Skipping profile with unsafe name: %r", profile)
+                        continue
                     # Standard PSReadLine history
                     hist_path = f"C:\\Users\\{profile}\\{_PS_HISTORY_RELPATH}"
                     stdout_chk, _, rc_chk = await self._exec(

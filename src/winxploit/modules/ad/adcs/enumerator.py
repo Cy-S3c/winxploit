@@ -56,6 +56,7 @@ from winxploit.core.module_result import (
 from winxploit.modules.ad.adcs.certipy_wrapper import (
     CertipyWrapper,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -331,9 +332,22 @@ class ADCSEnumerator(BaseModule):
                 output_lines.append("  [!] No Certificate Authorities found")
                 output_lines.append("")
             else:
+                # Detect CA types (Enterprise vs Standalone)
+                ca_types: dict[str, str] = {}
+                try:
+                    ca_types = await wrapper.detect_ca_type(session)
+                except Exception:
+                    pass
+
                 for ca in find_result.cas:
+                    # Populate CA type from detection results
+                    if ca.ca_name in ca_types:
+                        ca.ca_type = ca_types[ca.ca_name]
+
                     output_lines.append(f"  CA Name:           {ca.ca_name}")
                     output_lines.append(f"  DNS Name:          {ca.dns_name}")
+                    ca_type_display = ca.ca_type or "Unknown"
+                    output_lines.append(f"  CA Type:           {ca_type_display}")
                     output_lines.append(f"  Subject:           {ca.certificate_subject}")
                     output_lines.append(f"  Web Enrollment:    {ca.web_enrollment}")
                     output_lines.append(f"  User Specified SAN:{ca.user_specified_san}")
@@ -379,6 +393,33 @@ class ADCSEnumerator(BaseModule):
                             f"  EKUs:              {', '.join(tpl.extended_key_usage)}"
                         )
                     output_lines.append(f"  Schema Version:    {tpl.schema_version}")
+                    output_lines.append(
+                        f"  Min Key Size:      {tpl.minimum_key_size} bits"
+                    )
+
+                    # Flag templates with unusual key length requirements
+                    if tpl.minimum_key_size < 2048:
+                        output_lines.append(
+                            f"  [!] WARNING: Weak minimum key size "
+                            f"({tpl.minimum_key_size} < 2048 bits) -- "
+                            f"certificates may be vulnerable to factoring"
+                        )
+                    elif tpl.minimum_key_size > 4096:
+                        output_lines.append(
+                            f"  [!] NOTE: Unusual key size requirement "
+                            f"({tpl.minimum_key_size} > 4096 bits) -- "
+                            f"may cause compatibility issues"
+                        )
+
+                    # Warn for enrollee-supplies-subject combined with
+                    # auto-enrollment
+                    if tpl.enrollee_supplies_subject and tpl.auto_enrollment:
+                        output_lines.append(
+                            "  [!] CRITICAL: CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT "
+                            "combined with auto-enrollment -- certificates with "
+                            "attacker-controlled SANs may be issued automatically"
+                        )
+
                     if tpl.vulnerabilities:
                         output_lines.append(
                             f"  [!] Vulnerabilities: {', '.join(tpl.vulnerabilities)}"
@@ -476,6 +517,7 @@ class ADCSEnumerator(BaseModule):
                 {
                     "ca_name": ca.ca_name,
                     "dns_name": ca.dns_name,
+                    "ca_type": ca.ca_type or "Unknown",
                     "web_enrollment": ca.web_enrollment,
                     "vulnerabilities": ca.vulnerabilities,
                 }
@@ -489,6 +531,13 @@ class ADCSEnumerator(BaseModule):
                     "client_authentication": tpl.client_authentication,
                     "enrollee_supplies_subject": tpl.enrollee_supplies_subject,
                     "any_purpose": tpl.any_purpose,
+                    "minimum_key_size": tpl.minimum_key_size,
+                    "auto_enrollment": tpl.auto_enrollment,
+                    "weak_key": tpl.minimum_key_size < 2048,
+                    "unusual_key": tpl.minimum_key_size > 4096,
+                    "dangerous_auto_enroll": (
+                        tpl.enrollee_supplies_subject and tpl.auto_enrollment
+                    ),
                     "vulnerabilities": tpl.vulnerabilities,
                 }
                 for tpl in find_result.templates
@@ -496,6 +545,7 @@ class ADCSEnumerator(BaseModule):
             "vulnerable_templates": [
                 {
                     "template_name": tpl.template_name,
+                    "minimum_key_size": tpl.minimum_key_size,
                     "vulnerabilities": tpl.vulnerabilities,
                 }
                 for tpl in find_result.vulnerable_templates
@@ -520,13 +570,31 @@ class ADCSEnumerator(BaseModule):
     # ======================================================================
 
     def _build_wrapper(self) -> CertipyWrapper:
-        """Construct a :class:`CertipyWrapper` from current module options."""
+        """Construct a :class:`CertipyWrapper` from current module options.
+
+        Validates all string options through ``sanitize_command_arg`` to
+        reject command-injection payloads before they reach shell execution.
+        """
+        target = self.get_option("RHOST")
+        domain = self.get_option("DOMAIN")
+        username = self.get_option("USERNAME")
+        password = self.get_option("PASSWORD")
+        ntlm_hash = self.get_option("NTLM_HASH")
+
+        sanitize_command_arg(target)
+        sanitize_command_arg(domain)
+        sanitize_command_arg(username)
+        if password:
+            sanitize_command_arg(password)
+        if ntlm_hash:
+            sanitize_command_arg(ntlm_hash)
+
         return CertipyWrapper(
-            target=self.get_option("RHOST"),
-            domain=self.get_option("DOMAIN"),
-            username=self.get_option("USERNAME"),
-            password=self.get_option("PASSWORD"),
-            ntlm_hash=self.get_option("NTLM_HASH"),
+            target=target,
+            domain=domain,
+            username=username,
+            password=password,
+            ntlm_hash=ntlm_hash,
             ldap_port=self.get_option("LDAP_PORT"),
         )
 
@@ -535,9 +603,11 @@ class ADCSEnumerator(BaseModule):
     ) -> bool:
         """Return ``True`` if *host*:*port* is reachable."""
         try:
+            safe_host = sanitize_command_arg(host)
+            safe_port = str(int(port))  # Ensure port is a clean integer
             result = await session.execute(
                 f"powershell -NoProfile -Command "
-                f"\"(Test-NetConnection -ComputerName {host} -Port {port} "
+                f"\"(Test-NetConnection -ComputerName {safe_host} -Port {safe_port} "
                 f"-WarningAction SilentlyContinue).TcpTestSucceeded\""
             )
             stdout = result.stdout if hasattr(result, "stdout") else str(result)

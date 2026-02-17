@@ -27,6 +27,14 @@ from winxploit.core.module_base import (
     RequiredAccess,
 )
 from winxploit.core.module_result import CheckResult, ModuleResult
+from winxploit.utils.defense_check import (
+    check_asr_rules,
+    check_clm_status,
+    check_edr_presence,
+    check_hvci_status,
+    check_wdac_status,
+)
+from winxploit.utils.locale import sanitize_command_arg
 
 
 class DefenseEnumeration(BaseModule):
@@ -122,6 +130,34 @@ class DefenseEnumeration(BaseModule):
         self.register_option(
             name="CHECK_LSA_PROTECTION",
             description="Check for LSA Protection (RunAsPPL)",
+            option_type=OptionType.BOOLEAN,
+            required=False,
+            default=True,
+        )
+        self.register_option(
+            name="CHECK_EDR",
+            description="Detect EDR/AV products via process and service signatures",
+            option_type=OptionType.BOOLEAN,
+            required=False,
+            default=True,
+        )
+        self.register_option(
+            name="CHECK_WDAC",
+            description="Check for Windows Defender Application Control (WDAC/CI)",
+            option_type=OptionType.BOOLEAN,
+            required=False,
+            default=True,
+        )
+        self.register_option(
+            name="CHECK_ASR",
+            description="Check for Defender Attack Surface Reduction rules",
+            option_type=OptionType.BOOLEAN,
+            required=False,
+            default=True,
+        )
+        self.register_option(
+            name="CHECK_HVCI",
+            description="Check for HVCI / Virtualization Based Security",
             option_type=OptionType.BOOLEAN,
             required=False,
             default=True,
@@ -232,6 +268,35 @@ class DefenseEnumeration(BaseModule):
                 structured["lsa_protection"] = lsa_data
                 output_lines.append("")
                 output_lines.extend(self._format_lsa_protection(lsa_data))
+
+            # --- EDR/AV Detection (via defense_check utility) ---
+            if self.get_option("CHECK_EDR"):
+                edr_products = await check_edr_presence(session)
+                structured["edr_products"] = edr_products
+                output_lines.append("")
+                output_lines.extend(self._format_edr(edr_products))
+
+            # --- WDAC (via defense_check utility) ---
+            if self.get_option("CHECK_WDAC"):
+                wdac_enforced = await check_wdac_status(session)
+                structured["wdac_enforced"] = wdac_enforced
+                output_lines.append("")
+                output_lines.extend(self._format_wdac(wdac_enforced))
+
+            # --- ASR Rules (via defense_check utility) ---
+            if self.get_option("CHECK_ASR"):
+                enforcing, audit_rules = await check_asr_rules(session)
+                structured["asr_enforcing"] = enforcing
+                structured["asr_audit"] = audit_rules
+                output_lines.append("")
+                output_lines.extend(self._format_asr(enforcing, audit_rules))
+
+            # --- HVCI (via defense_check utility) ---
+            if self.get_option("CHECK_HVCI"):
+                hvci_active = await check_hvci_status(session)
+                structured["hvci_active"] = hvci_active
+                output_lines.append("")
+                output_lines.extend(self._format_hvci(hvci_active))
 
         except Exception as exc:
             return ModuleResult.failure(
@@ -952,4 +1017,53 @@ class DefenseEnumeration(BaseModule):
             lines.append("    [!] LSASS is protected -- direct memory access will fail")
         else:
             lines.append("    RunAsPPL: Disabled")
+        return lines
+
+    @staticmethod
+    def _format_edr(products: list[str]) -> list[str]:
+        lines = ["[*] EDR / AV PRODUCTS", "-" * 40]
+        if not products:
+            lines.append("    No EDR/AV products detected via process/service signatures")
+        else:
+            lines.append(f"    Detected products ({len(products)}):")
+            for product in products:
+                lines.append(f"      [!] {product}")
+        return lines
+
+    @staticmethod
+    def _format_wdac(enforced: bool) -> list[str]:
+        lines = ["[*] WDAC (Windows Defender Application Control)", "-" * 40]
+        if enforced:
+            lines.append("    WDAC CI Policy: ENFORCING")
+            lines.append("    [!] Code integrity policy active -- unsigned code will be blocked")
+        else:
+            lines.append("    WDAC CI Policy: Not enforcing or not configured")
+        return lines
+
+    @staticmethod
+    def _format_asr(enforcing: dict[str, str], audit: dict[str, str]) -> list[str]:
+        lines = ["[*] DEFENDER ASR RULES", "-" * 40]
+        if not enforcing and not audit:
+            lines.append("    No ASR rules detected")
+            return lines
+        if enforcing:
+            lines.append(f"    Enforcing rules ({len(enforcing)}):")
+            for guid, desc in enforcing.items():
+                lines.append(f"      [!] {desc}")
+                lines.append(f"          GUID: {guid}")
+        if audit:
+            lines.append(f"    Audit-only rules ({len(audit)}):")
+            for guid, desc in audit.items():
+                lines.append(f"      [~] {desc}")
+                lines.append(f"          GUID: {guid}")
+        return lines
+
+    @staticmethod
+    def _format_hvci(active: bool) -> list[str]:
+        lines = ["[*] HVCI (Hypervisor Code Integrity)", "-" * 40]
+        if active:
+            lines.append("    HVCI/VBS: ACTIVE")
+            lines.append("    [!] Kernel code integrity enforced -- driver exploits may fail")
+        else:
+            lines.append("    HVCI/VBS: Not active")
         return lines

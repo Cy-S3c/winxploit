@@ -7,6 +7,118 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-02-18
+
+### Summary
+
+Major quality and capability upgrade. Full audit and hardening of all 133
+modules, 10 new advanced attack packages, payload generation engine, NTLM relay
+framework, and native transport integration. Test suite expanded from 280 to
+725 tests. Codebase grew from 297 to 318 source files (~176,015 lines).
+
+---
+
+### Module Audit (133 modules, 124 files modified)
+
+#### Security
+- **Command injection eliminated** -- all user-supplied inputs sanitized via
+  `sanitize_command_arg()` across every module
+- **ADCS ESC1-ESC13** -- input sanitization added to all 15 certificate modules
+
+#### Locale Support
+- **Multi-locale Windows parsing** -- new `utils/locale.py` with
+  `parse_whoami_priv()`, `parse_systeminfo()`, `parse_sc_query()`,
+  `parse_reg_query()`, `parse_tasklist()`, `is_system_user()` supporting
+  English, German, French, Spanish, Japanese, Italian, Portuguese
+- **Integrity level detection** -- all UAC bypass modules now use multi-locale
+  integrity level patterns
+
+#### Defense Awareness
+- **Defense posture detection** -- new `utils/defense_check.py` with EDR
+  detection (CrowdStrike, SentinelOne, Defender ATP, Carbon Black, Cortex XDR),
+  ASR rule checking, AppLocker/WDAC/CLM status, Credential Guard and LSA PPL
+  detection
+- **Pre-flight checks** -- modules now abort with clear messages when defenses
+  would block execution
+
+#### Cryptographic Fixes
+- **AMSI bypass** -- VirtualProtect size corrected (5 to 6 bytes)
+- **ETW bypass** -- prologue patch upgraded (1-byte ret to 3-byte xor eax,eax;ret)
+- **SAM dump** -- real RC4/DES decryption replacing MD5 stub
+- **Kerberoast** -- RC4 downgrade option added
+- **DPAPI** -- real PKCS5 key derivation and credential blob decryption
+
+#### Logic Fixes
+- **Unquoted path** -- hijack path generation rewritten (dead code removed)
+- **DLL hijack** -- 32-bit KnownDLLs check, correct search order
+- **Disk cleanup** -- TEMP hijack method documented, DLL generation via payload factory
+- **GPO abuse** -- dead code paths removed
+- **OPSEC ratings** -- honest ratings across all modules (e.g., fodhelper LOW→MEDIUM)
+
+### New Features
+
+#### Added
+- **NTLM Relay Engine** (`relay/`) -- SMB and HTTP relay servers wrapping
+  Impacket, with RBCD, shadow credential, ADCS ESC8, and SMB exec attack
+  handlers; Net-NTLMv1/v2 hash capture with hashcat/john export
+- **Payload Generation** (`payload/`) -- Factory for DLL, EXE, MSI, PS1, BAT,
+  VBS, HTA, SCT, INF payloads; minimal PE DLL construction via PEB-walking
+  shellcode; XOR, UUID, IPv4, base64 encoders; string and environment variable
+  obfuscation
+- **SCCM Attacks** (`modules/ad/sccm/`) -- Site enumeration (LDAP/DNS/WMI),
+  NAA credential extraction, client push abuse, CMPivot/script/app deployment,
+  site takeover (relay/PXE/rogue)
+- **Azure AD Hybrid** (`modules/ad/azure/`) -- PRT theft (CloudAP,
+  BrowserCore), AAD Connect database decryption, Seamless SSO silver ticket,
+  managed identity IMDS token theft
+- **Coerce-and-Relay** (`modules/ad/relay/`) -- Single-command coercion + relay
+  chain orchestration
+- **PPL Bypass** (`modules/escalation/ppl/`) -- BYOVD-based Protected Process
+  Light bypass (RTCore64, DBUtil, IQVW64E drivers) with EPROCESS.Protection
+  patching for Win10 20H1 through Win11 24H2
+- **ETW-TI Bypass** (`modules/evasion/etw_ti.py`) -- Kernel ETW Threat
+  Intelligence provider enumeration and disabling via BYOVD
+- **DPAPI-NG Decryption** (`modules/credential/hive/dpapi_ng.py`) -- Full
+  CNG DPAPI implementation: KDS root key retrieval, SP800-108 CTR HMAC-SHA256
+  key derivation, L0/L1/L2 hierarchy, AES key unwrap, Windows LAPS password
+  decryption
+- **Diamond & Sapphire Tickets** (`modules/credential/kerberos/diamond_ticket.py`)
+  -- Modify legitimate TGT PAC (diamond) or inject S4U2Self-obtained PAC
+  (sapphire); RC4-HMAC and AES-256 support
+- **Native Token Manipulation** (`modules/escalation/token/native_token.py`) --
+  Python ctypes Win32 API token theft, pipe impersonation, handle duplication,
+  privilege enabling; bypasses AMSI/CLM/Script Block Logging
+- **Transport Resilience** (`transport/resilience.py`) -- Retry with
+  exponential backoff, circuit breaker, bulkhead patterns
+
+### Integration
+
+#### Changed
+- **Lateral movement modules** -- `psexec.py`, `smbexec.py`, `wmiexec.py`,
+  `pass_the_hash.py` refactored to use native `SmbTransport`/`WmiTransport`
+  (Impacket protocol-level) as primary execution path with CLI fallback
+- **Payload factory integration** -- 6 exploit modules enhanced with automatic
+  payload generation: `cmstp` (INF), `disk_cleanup` (DLL), `dll_hijack` (DLL),
+  `always_install_elevated` (MSI), `binary_replace` (service EXE),
+  `applocker` (HTA/SCT)
+
+### Tests
+
+#### Added
+- `test_payload.py` (52 tests) -- payload factory, DLL generation, encoders
+- `test_relay.py` (28 tests) -- relay server, attacks, hash capture
+- `test_sccm.py` (28 tests) -- SCCM module instantiation and options
+- `test_azure.py` (27 tests) -- Azure AD module metadata and options
+- `test_advanced_modules.py` (49 tests) -- PPL, ETW-TI, DPAPI-NG, diamond
+  ticket, native token, cross-validation
+- `test_transport_resilience.py` (28 tests) -- retry, circuit breaker, bulkhead
+- `test_defense_check.py` (17 tests) -- defense posture detection
+- `test_locale_utils.py` (29 tests) -- multi-locale parsing
+
+> **725 tests passing** (up from 280 in v1.0.0)
+
+---
+
 ## [1.0.0] - 2026-02-16
 
 ### Summary

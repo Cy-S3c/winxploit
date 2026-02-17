@@ -53,6 +53,7 @@ from winxploit.core.module_result import (
     CheckResult,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -323,6 +324,16 @@ class HashExporterModule(BaseModule):
         """
         start_time = datetime.now(UTC)
         output_lines: list[str] = []
+
+        # -- Validate file paths ---------------------------------------------
+        output_file_check = self.get_option("OUTPUT_FILE")
+        if output_file_check:
+            try:
+                sanitize_command_arg(output_file_check)
+            except ValueError as exc:
+                return ModuleResult.failure(
+                    error=f"Invalid OUTPUT_FILE path: {exc}",
+                )
 
         # -- Retrieve credentials --------------------------------------------
         cred_store = self._get_credential_store(session)

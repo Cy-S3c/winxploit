@@ -50,6 +50,7 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -320,6 +321,14 @@ class ResultImporterModule(BaseModule):
         if not potfile or not Path(potfile).exists():
             return ModuleResult.failure(
                 error=f"Potfile not found: {potfile}",
+            )
+
+        # Sanitize file paths to prevent injection
+        try:
+            sanitize_command_arg(potfile)
+        except ValueError as exc:
+            return ModuleResult.failure(
+                error=f"Invalid POTFILE path: {exc}",
             )
 
         source = self.get_option("SOURCE") or "auto"

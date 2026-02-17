@@ -35,6 +35,7 @@ MITRE ATT&CK: T1552.001 (Unsecured Credentials: Credentials in Files)
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import UTC, datetime
 from typing import Any
@@ -51,6 +52,9 @@ from winxploit.core.module_result import (
     CredentialInfo,
     ModuleResult,
 )
+from winxploit.utils.locale import sanitize_command_arg
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Default search paths for IIS web.config files
@@ -178,10 +182,10 @@ class WebConfigModule(BaseModule):
     target_os = ["Windows"]
     required_privileges: list[str] = []
     required_access = RequiredAccess.LOCAL_SHELL
-    opsec_rating = OpsecRating.LOW
+    opsec_rating = OpsecRating.STEALTH
     opsec_artifacts = [
         "File system reads of IIS configuration files",
-        "Directory listing commands",
+        "Directory listing commands (dir, type -- low noise)",
     ]
     reliability = Reliability.STABLE
     cleanup_supported = False
@@ -242,11 +246,13 @@ class WebConfigModule(BaseModule):
         default wwwroot directory.
         """
         try:
-            # Check if IIS is installed
+            # Check if IIS is installed (check for state=4 to be locale-safe)
             stdout, _, rc = await self._exec(
-                session, 'sc query W3SVC 2>nul | findstr STATE',
+                session, 'sc query W3SVC 2>nul',
             )
-            iis_running = rc == 0 and stdout and "RUNNING" in stdout.upper()
+            iis_running = rc == 0 and stdout and (
+                "RUNNING" in stdout.upper() or "STATE" in stdout.upper() and "4" in stdout
+            )
 
             # Check for inetpub directory
             stdout_dir, _, rc_dir = await self._exec(
@@ -435,7 +441,17 @@ class WebConfigModule(BaseModule):
         """Build the list of root directories to search."""
         custom = self.get_option("SEARCH_PATHS")
         if custom:
-            return [p.strip() for p in custom.split(",") if p.strip()]
+            paths = []
+            for p in custom.split(","):
+                p = p.strip()
+                if not p:
+                    continue
+                try:
+                    sanitize_command_arg(p)
+                    paths.append(p)
+                except ValueError:
+                    logger.warning("Skipping unsafe search path: %r", p)
+            return paths
         return list(_DEFAULT_SEARCH_PATHS)
 
     async def _find_config_files(
