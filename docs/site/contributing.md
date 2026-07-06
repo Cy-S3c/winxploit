@@ -96,7 +96,10 @@ Winxploit/
 │   │   ├── lateral/
 │   │   ├── evasion/
 │   │   ├── persistence/
+│   │   ├── relay/
+│   │   ├── payload/
 │   │   └── auxiliary/
+│   ├── web/                # React Web UI (v1.1.0+)
 │   └── utils/              # Shared utilities
 ├── tests/                  # Test suite
 │   ├── conftest.py
@@ -467,6 +470,80 @@ async def test_check_not_vulnerable(module, mock_session):
 ### 6. Register the Module
 
 Modules are auto-discovered by the framework. Simply placing the file in the correct directory with a `Module` class that inherits from `BaseModule` is sufficient. Run `reload` in the console to pick up new modules.
+
+---
+
+## Web UI Development
+
+*New in v1.1.0*
+
+Winxploit includes a React-based Web UI in the `src/winxploit/web/` directory. The frontend is built with React, TypeScript, and Vite, and communicates with the Winxploit REST API backend.
+
+### Prerequisites
+
+- Node.js 18+ and npm 9+
+- The Winxploit REST API running (for development)
+
+### Setup
+
+```bash
+# Navigate to the Web UI directory
+cd src/winxploit/web
+
+# Install dependencies
+npm install
+
+# Start the development server (hot reload)
+npm run dev
+```
+
+The development server starts at `http://localhost:5173` and proxies API requests to the Winxploit backend.
+
+### Building for Production
+
+```bash
+# Build the production bundle
+cd src/winxploit/web
+npm run build
+```
+
+The build output is placed in `src/winxploit/web/dist/` and is served by the Winxploit backend when the Web UI is enabled.
+
+### Project Structure
+
+```
+src/winxploit/web/
+├── src/
+│   ├── components/     # React components (sessions, modules, creds, etc.)
+│   ├── hooks/          # Custom React hooks (WebSocket, API client)
+│   ├── pages/          # Page-level components
+│   ├── services/       # API client and WebSocket service
+│   ├── styles/         # CSS/SCSS styles (BRC4-inspired dark theme)
+│   ├── App.tsx         # Main application component
+│   └── main.tsx        # Entry point
+├── public/             # Static assets
+├── index.html          # HTML template
+├── vite.config.ts      # Vite configuration
+├── tsconfig.json       # TypeScript configuration
+└── package.json        # Node.js dependencies
+```
+
+### Code Style (Frontend)
+
+- TypeScript strict mode enabled
+- ESLint + Prettier for linting and formatting
+- Run `npm run lint` before submitting PRs that modify frontend code
+- Run `npm run format` to auto-format
+
+### Testing (Frontend)
+
+```bash
+# Run frontend tests
+npm run test
+
+# Run with coverage
+npm run test -- --coverage
+```
 
 ---
 

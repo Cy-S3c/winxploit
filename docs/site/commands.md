@@ -7,7 +7,7 @@ title: Command Reference
 
 [Back to Home](./)
 
-Winxploit provides 23 core commands and several aliases for navigating the framework, managing sessions, running modules, and organizing engagement data.
+Winxploit provides 24 core commands and several aliases for navigating the framework, managing sessions, running modules, and organizing engagement data.
 
 ---
 
@@ -35,6 +35,7 @@ Winxploit provides 23 core commands and several aliases for navigating the frame
 | `workspace` | | Manage workspaces |
 | `jobs` | | Manage background jobs |
 | `history` | | Display command history |
+| `report` | | Generate engagement reports (HTML, PDF, JSON, CSV, MITRE ATT&CK) |
 | `reload` | | Reload modules from disk |
 | `exit` | `quit` | Exit the framework |
 
@@ -717,6 +718,46 @@ winxploit > history 10
 
 # Clear history
 winxploit > history -c
+```
+
+---
+
+### report
+
+Generate engagement reports in various formats. Reports include findings, credentials, hosts, sessions, attack paths, and MITRE ATT&CK mapping.
+
+**Syntax:**
+
+```
+report [options]
+report --format <format>
+report --output <file>
+report --sections <section1,section2,...>
+```
+
+**Options:**
+
+| Flag | Description |
+|---|---|
+| `--format` | Report format: `html`, `pdf`, `json`, `csv`, `mitre` |
+| `--output` | Output file path |
+| `--sections` | Comma-separated list of sections to include |
+| `--workspace` | Workspace to report on (default: current) |
+
+**Examples:**
+
+```bash
+# Generate HTML report for current workspace
+winxploit > report --format html --output /tmp/report.html
+
+# Generate PDF report with specific sections
+winxploit > report --format pdf --sections summary,hosts,credentials,loot --output /tmp/report.pdf
+
+# Export MITRE ATT&CK mapping
+winxploit > report --format mitre --output /tmp/attack_map.json
+
+# Generate CSV export of credentials
+winxploit > report --format csv --sections credentials --output /tmp/creds.csv
 ```
 
 ---

@@ -54,10 +54,16 @@ class CredentialStore:
         Optional initial list of credentials to seed the store.
     """
 
-    def __init__(self, credentials: list[Credential] | None = None) -> None:
+    def __init__(
+        self,
+        credentials: list[Credential] | None = None,
+        *,
+        event_bus: object | None = None,
+    ) -> None:
         self._store: dict[int, Credential] = {}
         self._next_id: int = 1
         self._lock: asyncio.Lock = asyncio.Lock()
+        self._event_bus = event_bus
 
         if credentials:
             for cred in credentials:
@@ -105,7 +111,16 @@ class CredentialStore:
                 stored.domain,
                 stored.username,
             )
-            return stored
+
+        # Publish outside the lock — only on the new-insert branch.
+        if self._event_bus is not None:
+            await self._event_bus.publish(
+                "credential.found",
+                data=self._cred_to_dict(stored),
+                source="credential_store",
+            )
+
+        return stored
 
     async def get(self, cred_id: int) -> Credential | None:
         """Retrieve a credential by its ID.
@@ -350,6 +365,17 @@ class CredentialStore:
                 host,
             )
 
+        if self._event_bus is not None:
+            await self._event_bus.publish(
+                "credential.verified",
+                data={
+                    "id": cred_id,
+                    "protocol": protocol,
+                    "admin": admin,
+                    "host": host,
+                },
+            )
+
     async def get_provenance_chain(self, cred_id: int) -> list[Credential]:
         """Walk the provenance chain from a credential back to its root.
 
@@ -544,6 +570,108 @@ class CredentialStore:
         """
         async with self._lock:
             return sorted(self._store.values(), key=lambda c: c.id or 0)
+
+    async def load_from_db(self, db: object) -> int:
+        """Warm-load all persisted credentials from the workspace DB into memory.
+
+        Called at startup so a restarted framework immediately resumes with
+        the full credential harvest from previous sessions.
+
+        Rows are inserted **directly** into ``_store`` (not via :meth:`add`)
+        so that:
+
+        * No ``credential.found`` event is published (avoids re-firing the
+          :class:`~winxploit.core.state_recorder.EngagementRecorder` and
+          creating duplicate DB rows).
+        * The original DB primary key is preserved as the in-memory ``id``.
+
+        The method is **idempotent**: credentials whose ``id`` is already
+        present in the store are silently skipped.
+
+        Parameters
+        ----------
+        db:
+            An initialised
+            :class:`~winxploit.database.engine.DatabaseEngine`.
+
+        Returns
+        -------
+        int
+            Number of credentials loaded from the database.  Credentials with
+            an unrecognised ``cred_type`` are skipped (not counted).
+        """
+        from winxploit.database.repository import CredentialRepository, HostRepository
+
+        loaded = 0
+        try:
+            # Phase 1: read all rows and build in-memory Credential objects.
+            # All DB I/O happens inside a single session context.
+            pending: list[tuple[int, Credential]] = []
+
+            async with db.session() as s:  # type: ignore[union-attr]
+                rows = await CredentialRepository(s).get_all()
+                host_ip_cache: dict[int, str | None] = {}
+
+                for row in rows:
+                    # Resolve source_host_id -> IP via local cache to avoid
+                    # issuing a SELECT for every credential that shares a host.
+                    source_host_ip: str | None = None
+                    if row.source_host_id is not None:
+                        if row.source_host_id not in host_ip_cache:
+                            host_obj = await HostRepository(s).get_by_id(row.source_host_id)
+                            host_ip_cache[row.source_host_id] = (
+                                host_obj.ip if host_obj is not None else None
+                            )
+                        source_host_ip = host_ip_cache[row.source_host_id]
+
+                    # Unknown cred_type → warn and skip; do not crash startup.
+                    try:
+                        cred_type = CredentialType(row.cred_type)
+                    except ValueError:
+                        logger.warning(
+                            "load_from_db: unknown cred_type %r for row id=%d — skipped",
+                            row.cred_type,
+                            row.id,
+                        )
+                        continue
+
+                    cred = Credential(
+                        type=cred_type,
+                        domain=row.domain or "",
+                        username=row.username,
+                        value=row.value,
+                        source_module=row.source_module,
+                        source_session_id=row.source_session_id,
+                        source_host=source_host_ip,
+                        obtained_at=row.obtained_at,
+                        verified=bool(row.verified),
+                        verified_protocols=list(row.verified_protocols or []),
+                        admin_on=list(row.admin_on_hosts or []),
+                        notes=row.notes or "",
+                        tags=(list(row.tags) if isinstance(row.tags, list) else []),
+                        parent_credential_id=row.parent_credential_id,
+                    )
+                    pending.append((row.id, cred))
+
+            # Phase 2: bulk-insert under the lock.
+            # No I/O inside the lock; the lock guards only in-memory state.
+            async with self._lock:
+                for db_id, cred in pending:
+                    if db_id in self._store:
+                        continue  # idempotent — already present
+                    cred.id = db_id
+                    self._store[db_id] = cred
+                    loaded += 1
+
+                # Advance the counter so future add() calls assign fresh IDs.
+                if self._store:
+                    self._next_id = max(self._next_id, max(self._store) + 1)
+
+        except Exception:
+            logger.exception("load_from_db: error loading credentials from workspace DB")
+
+        logger.info("load_from_db: loaded %d credential(s) from database", loaded)
+        return loaded
 
     # ------------------------------------------------------------------
     # Internal helpers

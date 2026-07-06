@@ -1,0 +1,1 @@
+import{r as s}from"./vendor-CAZp9fp1.js";import{w as u}from"./index-DXjvaGWl.js";function a(r,t){const e=s.useRef(t);e.current=t,s.useEffect(()=>{const o=c=>{e.current(c)},n=u.on(r,o);return()=>{n()}},[r])}export{a as u};

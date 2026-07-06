@@ -18,6 +18,7 @@ and a short description.  :data:`ALIASES` maps alternative names (e.g.
 from __future__ import annotations
 
 import contextlib
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -27,6 +28,9 @@ from winxploit.core.exceptions import (
     ModuleLoadError,
     WorkspaceError,
 )
+from winxploit.credentials.credential import Credential, CredentialType
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from winxploit.console.console import WinxploitConsole
@@ -400,6 +404,63 @@ async def cmd_run(console: WinxploitConsole, args: list[str]) -> None:
         result = await module.run(session)  # type: ignore[arg-type]
         console.output.print_module_result(result)
 
+        # ------------------------------------------------------------------
+        # Ingest credentials and artifacts produced by the module
+        # ------------------------------------------------------------------
+        try:
+            ingested = 0
+            for ci in getattr(result, "credentials_found", None) or []:
+                try:
+                    cred_type = CredentialType(ci.cred_type)
+                except ValueError:
+                    logger.warning(
+                        "cmd_run: unknown cred_type %r from module %s; defaulting to PLAINTEXT",
+                        ci.cred_type,
+                        module.name,
+                    )
+                    cred_type = CredentialType.PLAINTEXT
+                cred = Credential(
+                    type=cred_type,
+                    domain=ci.domain,
+                    username=ci.username,
+                    value=ci.value,
+                    source_module=ci.source or module.name,
+                )
+                await console.credential_store.add(cred)
+                ingested += 1
+
+            for art in getattr(result, "artifacts_created", None) or []:
+                if console.event_bus:
+                    await console.event_bus.publish(
+                        "artifact.created",
+                        data={
+                            **art.to_dict(),
+                            "module": module.name,
+                            "session_id": (session.id if session else None),
+                        },
+                        source="console",
+                    )
+
+            if console.event_bus:
+                await console.event_bus.publish(
+                    "module.run",
+                    data={
+                        "module": module.name,
+                        "success": result.success,
+                        "output": (result.output or "")[:2000],
+                        "session_id": (session.id if session else None),
+                        "host": (session.host if session else None),
+                    },
+                    source="console",
+                )
+
+            if ingested:
+                console.output.status(
+                    f"Ingested {ingested} credential(s) into the store."
+                )
+        except Exception:
+            logger.exception("cmd_run: error during result ingestion (continuing)")
+
         # Publish completion event
         if console.event_bus:
             await console.event_bus.publish(
@@ -495,10 +556,11 @@ async def cmd_sessions(console: WinxploitConsole, args: list[str]) -> None:
     """List or interact with sessions.
 
     Usage:
-        sessions            -- list all sessions
-        sessions -i <id>    -- interact with session
-        sessions -k <id>    -- kill session
-        sessions -l         -- list active sessions only
+        sessions                -- list all sessions
+        sessions -i <id>        -- interact with session
+        sessions -k <id>        -- kill session
+        sessions -l             -- list active sessions only
+        sessions reconnect <id> -- reconnect to a previous-run session
     """
     if console.session_manager is None:
         console.output.error("Session manager not initialised.")
@@ -507,6 +569,14 @@ async def cmd_sessions(console: WinxploitConsole, args: list[str]) -> None:
     if not args:
         sessions = console.session_manager.list_sessions()
         console.output.print_sessions(sessions)
+        # Remind the operator if there are reconnectable sessions from a prior run.
+        reconnectable = console.session_manager.list_reconnectable()
+        if reconnectable:
+            ids = ", ".join(str(d["db_id"]) for d in reconnectable)
+            console.output.status(
+                f"(previous-run sessions available: reconnect with "
+                f"'sessions reconnect <id>'  --  ids: {ids})"
+            )
         return
 
     flag = args[0].lower()
@@ -537,8 +607,36 @@ async def cmd_sessions(console: WinxploitConsole, args: list[str]) -> None:
         sessions = console.session_manager.list_sessions(status=SessionStatus.ACTIVE)
         console.output.print_sessions(sessions)
 
+    elif flag == "reconnect" and len(args) > 1:
+        if console.credential_store is None:
+            console.output.error("Credential store not initialised.")
+            return
+        try:
+            db_id = int(args[1])
+        except ValueError:
+            console.output.error(f"Invalid session ID: {args[1]}")
+            return
+        try:
+            session = await console.session_manager.reconnect(
+                db_id,
+                console.credential_store,
+            )
+            console.output.success(
+                f"Reconnected to {session.host} as session #{session.id} "
+                f"({session.transport_protocol.value})."
+            )
+        except KeyError as exc:
+            console.output.error(f"Cannot reconnect: {exc}")
+        except RuntimeError as exc:
+            console.output.error(f"Reconnect failed: {exc}")
+        except Exception as exc:
+            logger.exception("Unexpected error during sessions reconnect")
+            console.output.error(f"Unexpected error: {exc}")
+
     else:
-        console.output.error("Usage: sessions [-i <id> | -k <id> | -l]")
+        console.output.error(
+            "Usage: sessions [-i <id> | -k <id> | -l | reconnect <id>]"
+        )
 
 
 async def cmd_session(console: WinxploitConsole, args: list[str]) -> None:

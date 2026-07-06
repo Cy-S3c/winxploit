@@ -35,7 +35,7 @@ from winxploit.session.job import Job, JobManager, JobStatus
 from winxploit.session.session import Session, SessionStatus
 from winxploit.transport.base import (
     CommandResult,
-    Credential,
+    Credential as TransportCredential,
     TransportConfig,
     TransportProtocol,
 )
@@ -46,6 +46,65 @@ from winxploit.transport.factory import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Module-level helpers
+# ---------------------------------------------------------------------------
+
+
+def to_transport_credential(cred: object) -> TransportCredential:
+    """Map a credential-store Credential to the transport-layer Credential DTO.
+
+    The credential-store type is duck-typed so this helper does *not* import
+    the store module at the top level, which avoids potential circular imports.
+    ``CredentialType`` is imported locally on first call.
+
+    Mapping rules
+    -------------
+    * ``PLAINTEXT``                        -> ``password``
+    * ``NTLM_HASH / NET_NTLMV1 / NET_NTLMV2`` -> ``ntlm_hash``
+    * ``AES128_KEY / AES256_KEY``          -> ``aes_key``
+    * ``KERBEROS_TGT / KERBEROS_TGS``     -> ``kerberos_ticket``
+    * ``SSH_KEY``                          -> ``ssh_key``
+    * ``CERTIFICATE``                      -> ``certificate``
+    * All others (e.g. ``DPAPI_MASTERKEY``) -> no secret field populated
+
+    ``username`` and ``domain`` are always copied over.
+
+    Parameters
+    ----------
+    cred:
+        A :class:`winxploit.credentials.credential.Credential` instance.
+
+    Returns
+    -------
+    TransportCredential
+        A transport-layer credential DTO populated from *cred*.
+    """
+    from winxploit.credentials.credential import CredentialType  # local to avoid circular
+
+    kwargs: dict[str, str] = {
+        "username": cred.username,  # type: ignore[attr-defined]
+        "domain": cred.domain or "",  # type: ignore[attr-defined]
+    }
+
+    t = cred.type  # type: ignore[attr-defined]
+    if t is CredentialType.PLAINTEXT:
+        kwargs["password"] = cred.value  # type: ignore[attr-defined]
+    elif t in (CredentialType.NTLM_HASH, CredentialType.NET_NTLMV1, CredentialType.NET_NTLMV2):
+        kwargs["ntlm_hash"] = cred.value  # type: ignore[attr-defined]
+    elif t in (CredentialType.AES128_KEY, CredentialType.AES256_KEY):
+        kwargs["aes_key"] = cred.value  # type: ignore[attr-defined]
+    elif t in (CredentialType.KERBEROS_TGT, CredentialType.KERBEROS_TGS):
+        kwargs["kerberos_ticket"] = cred.value  # type: ignore[attr-defined]
+    elif t is CredentialType.SSH_KEY:
+        kwargs["ssh_key"] = cred.value  # type: ignore[attr-defined]
+    elif t is CredentialType.CERTIFICATE:
+        kwargs["certificate"] = cred.value  # type: ignore[attr-defined]
+    # DPAPI_MASTERKEY and any future unknown types: no transport secret; leave blank.
+
+    return TransportCredential(**kwargs)
 
 
 class SessionManager:
@@ -72,12 +131,16 @@ class SessionManager:
         job_manager: JobManager | None = None,
         health_check_interval: float = 60.0,
         auto_close_dead: bool = False,
+        event_bus: object | None = None,
+        db: object | None = None,
     ) -> None:
         self._factory = factory or TransportFactory()
         self._pool = pool or TransportPool(factory=self._factory)
         self._job_manager = job_manager or JobManager()
         self._health_check_interval = health_check_interval
         self._auto_close_dead = auto_close_dead
+        self._event_bus = event_bus
+        self._db = db
 
         self._sessions: dict[int, Session] = {}
         self._next_id: int = 1
@@ -85,6 +148,224 @@ class SessionManager:
 
         # Background health-check task.
         self._health_task: asyncio.Task[None] | None = None
+
+        # Descriptors for sessions that were active in a previous run and can
+        # be reconnected.  Keyed by the DB Session row id.
+        self._reconnectable: dict[int, dict] = {}
+
+    def set_db(self, db: object) -> None:
+        """Attach (or replace) the database engine used for persistence."""
+        self._db = db
+
+    # ------------------------------------------------------------------
+    # Reconnect / restore from previous run
+    # ------------------------------------------------------------------
+
+    async def restore_from_db(self, db: object, credential_store: object) -> list[dict]:
+        """Read all active DB sessions from a previous run and mark them reconnectable.
+
+        After a crash or clean shutdown, the DB may contain ``Session`` rows
+        with ``status='active'``.  This method reads those rows, builds a
+        descriptor dict for each, stores them in :attr:`_reconnectable`, and
+        immediately marks the DB rows ``status='disconnected'`` so a second
+        startup does not re-list them.
+
+        Parameters
+        ----------
+        db:
+            A :class:`~winxploit.database.engine.DatabaseEngine` instance.
+        credential_store:
+            The live :class:`~winxploit.credentials.store.CredentialStore`
+            (used by the caller to warm-reload credentials before reconnecting).
+
+        Returns
+        -------
+        list[dict]
+            One descriptor per resolvable prior session.  Each descriptor
+            contains ``db_id``, ``host``, ``transport``, ``port``,
+            ``credential_id``, ``user_context``, ``integrity_level``.
+        """
+        from winxploit.database.repository import HostRepository, SessionRepository
+
+        descriptors: list[dict] = []
+
+        try:
+            async with db.session() as s:  # type: ignore[attr-defined]
+                session_repo = SessionRepository(s)
+                host_repo = HostRepository(s)
+
+                rows = await session_repo.find_active()
+
+                for row in rows:
+                    host = await host_repo.get_by_id(row.host_id)
+                    if host is None:
+                        logger.warning(
+                            "restore_from_db: skipping DB session #%d "
+                            "(host_id=%d not found in DB).",
+                            row.id,
+                            row.host_id,
+                        )
+                        continue
+
+                    descriptor: dict = {
+                        "db_id": row.id,
+                        "host": host.ip,
+                        "transport": row.transport,
+                        "port": row.port,
+                        "credential_id": row.credential_id,
+                        "user_context": row.user_context,
+                        "integrity_level": row.integrity_level,
+                    }
+                    descriptors.append(descriptor)
+                    self._reconnectable[row.id] = descriptor
+
+                    # Mark disconnected so next startup doesn't re-list this row.
+                    await session_repo.update_by_id(row.id, status="disconnected")
+
+                await s.commit()  # type: ignore[attr-defined]
+
+        except Exception as exc:
+            logger.warning(
+                "restore_from_db: error reading previous sessions (continuing): %s",
+                exc,
+            )
+
+        if descriptors:
+            logger.info(
+                "restore_from_db: %d prior session(s) available for reconnect.",
+                len(descriptors),
+            )
+
+        return descriptors
+
+    def list_reconnectable(self) -> list[dict]:
+        """Return descriptors for sessions that can be reconnected.
+
+        Returns
+        -------
+        list[dict]
+            A snapshot of all descriptors stored by :meth:`restore_from_db`
+            that have not yet been consumed by :meth:`reconnect`.
+        """
+        return list(self._reconnectable.values())
+
+    async def reconnect(
+        self,
+        db_session_id: int,
+        credential_store: object,
+        *,
+        db: object | None = None,
+    ) -> "Session":
+        """Reconnect to a target using a descriptor from a previous run.
+
+        Fetches the stored descriptor (from :meth:`restore_from_db` or, if
+        *db* is provided, directly from the database), resolves the credential
+        from *credential_store*, maps it to a transport DTO, and delegates to
+        :meth:`create_session`.  A fresh ``session.opened`` event is published
+        for the reconnected session.
+
+        .. note::
+            **PSRP limitation**: In-process PowerShell runspace state
+            (session variables, loaded modules, defined functions, runspace
+            history) cannot be restored across a restart.  This method
+            re-establishes the network transport only; the remote runspace
+            that existed before the crash is gone.  All stateless transports
+            (SMB, WMI, SSH, one-shot WinRM) reconnect fully.
+
+        Parameters
+        ----------
+        db_session_id:
+            The primary key of the DB ``Session`` row from the previous run.
+        credential_store:
+            The live :class:`~winxploit.credentials.store.CredentialStore`.
+        db:
+            Optional database engine.  Supplied when the descriptor is not
+            already in :attr:`_reconnectable` (e.g. targeted reconnect without
+            a prior :meth:`restore_from_db` call).
+
+        Returns
+        -------
+        Session
+            A new, active session to the same target.
+
+        Raises
+        ------
+        KeyError
+            If *db_session_id* is not in the reconnectable list and cannot be
+            resolved from *db*.
+        RuntimeError
+            If the stored session has no credential reference, or if the
+            referenced credential is absent from *credential_store*.
+        """
+        descriptor = self._reconnectable.get(db_session_id)
+
+        if descriptor is None and db is not None:
+            from winxploit.database.repository import HostRepository, SessionRepository
+
+            try:
+                async with db.session() as s:  # type: ignore[attr-defined]
+                    row = await SessionRepository(s).get_by_id(db_session_id)
+                    if row is not None:
+                        host = await HostRepository(s).get_by_id(row.host_id)
+                        if host is not None:
+                            descriptor = {
+                                "db_id": row.id,
+                                "host": host.ip,
+                                "transport": row.transport,
+                                "port": row.port,
+                                "credential_id": row.credential_id,
+                                "user_context": row.user_context,
+                                "integrity_level": row.integrity_level,
+                            }
+            except Exception as exc:
+                logger.warning(
+                    "reconnect: on-demand DB lookup for session #%d failed: %s",
+                    db_session_id,
+                    exc,
+                )
+
+        if descriptor is None:
+            raise KeyError(
+                f"DB session #{db_session_id} is not in the reconnectable list. "
+                "Call restore_from_db first, or supply db= to look it up on demand."
+            )
+
+        protocol = TransportProtocol(descriptor["transport"])
+
+        credential_id: int | None = descriptor.get("credential_id")
+        if credential_id is None:
+            raise RuntimeError(
+                "No stored credential for this session; cannot reconnect."
+            )
+
+        store_cred = await credential_store.get(credential_id)  # type: ignore[attr-defined]
+        if store_cred is None:
+            raise RuntimeError(
+                f"Referenced credential #{credential_id} not found in store; "
+                "run warm-reload first."
+            )
+
+        transport_cred = to_transport_credential(store_cred)
+
+        session = await self.create_session(
+            host=descriptor["host"],
+            protocol=protocol,
+            credential=transport_cred,
+            port=descriptor.get("port"),
+            credential_id=credential_id,
+        )
+
+        # Consume the descriptor so list_reconnectable() stays accurate.
+        self._reconnectable.pop(db_session_id, None)
+
+        logger.info(
+            "Reconnected DB session #%d as in-memory session #%d (%s via %s).",
+            db_session_id,
+            session.id,
+            descriptor["host"],
+            protocol.value,
+        )
+        return session
 
     # ------------------------------------------------------------------
     # Session creation
@@ -94,7 +375,7 @@ class SessionManager:
         self,
         host: str,
         protocol: TransportProtocol,
-        credential: Credential,
+        credential: TransportCredential,
         *,
         port: int | None = None,
         config_overrides: dict[str, Any] | None = None,
@@ -169,6 +450,22 @@ class SessionManager:
             self._sessions[session_id] = session
 
         logger.info("Session #%d created: %s", session_id, session)
+
+        if self._event_bus is not None:
+            await self._event_bus.publish(
+                "session.opened",
+                data={
+                    "session_id": session.id,
+                    "host": host,
+                    "transport": protocol.value,
+                    "port": port,
+                    "credential_id": credential_id,
+                    "user_context": session.user_context,
+                    "integrity_level": session.integrity_level,
+                },
+                source="session_manager",
+            )
+
         return session
 
     async def create_session_auto(
@@ -275,6 +572,13 @@ class SessionManager:
                 await self._pool.release(session.transport)
 
         logger.info("Session #%d closed via manager.", session_id)
+
+        if self._event_bus is not None:
+            await self._event_bus.publish(
+                "session.closed",
+                data={"session_id": session_id, "reason": "manual"},
+                source="session_manager",
+            )
 
     async def close_all(self) -> int:
         """Close every tracked session.  Returns the count of sessions closed."""

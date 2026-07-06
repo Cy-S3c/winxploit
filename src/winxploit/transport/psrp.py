@@ -77,6 +77,33 @@ _UPLOAD_CHUNK_SIZE: int = 28000  # ~28 KB per chunk
 
 
 # ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _build_cmd_script(command: str) -> str:
+    """Build a PowerShell snippet that runs *command* via ``cmd /c``.
+
+    Single-quote wrapping is used instead of double-quote wrapping so that
+    an embedded ``"`` in *command* cannot break out of the cmd invocation
+    context.  PowerShell single-quoted strings treat every character
+    literally except ``'`` itself, which must be doubled.
+
+    Examples
+    --------
+    >>> _build_cmd_script("whoami")
+    "cmd /c 'whoami' | Out-String"
+    >>> _build_cmd_script('echo "hi"')
+    "cmd /c 'echo \"hi\"' | Out-String"   # " harmless inside single quotes
+    >>> _build_cmd_script("it's a test")
+    "cmd /c 'it''s a test' | Out-String"
+    """
+    # Double any literal single-quotes so PowerShell's single-quoted string
+    # syntax is not broken by user input.
+    safe = command.replace("'", "''")
+    return f"cmd /c '{safe}' | Out-String"
+
+
+# ---------------------------------------------------------------------------
 # PSRP Transport
 # ---------------------------------------------------------------------------
 
@@ -200,8 +227,9 @@ class PsrpTransport(BaseTransport):
 
         For native PowerShell execution, use :meth:`execute_ps` instead.
         """
-        # Wrap cmd command in PowerShell's cmd /c invocation.
-        ps_script = f'cmd /c "{command}" | Out-String'
+        # Use single-quote wrapping (via _build_cmd_script) so an embedded
+        # double-quote in *command* cannot break out of the cmd /c argument.
+        ps_script = _build_cmd_script(command)
         return await self._run_ps_internal(ps_script, timeout=timeout)
 
     async def execute_ps(self, script: str, *, timeout: int = 30) -> CommandResult:

@@ -52,6 +52,12 @@ With development and testing dependencies:
 pip install -e ".[dev]"
 ```
 
+With all optional dependencies (PSRP, BloodHound, Impacket, Web UI, etc.):
+
+```bash
+pip install -e ".[full]"
+```
+
 ### 4. Verify Installation
 
 ```bash
@@ -61,7 +67,7 @@ winxploit --version
 You should see output similar to:
 
 ```
-Winxploit v1.0.0 - Windows Privilege Escalation Framework
+Winxploit v1.1.0 - Windows Privilege Escalation Framework
 by D4RK V0RT3X | Hackchive Labs
 ```
 
@@ -144,6 +150,16 @@ docker run -d --name neo4j -p 7474:7474 -p 7687:7687 \
   -e NEO4J_AUTH=neo4j/bloodhound \
   neo4j:latest
 ```
+
+### Web UI
+
+Winxploit v1.1.0 includes a React-based Web UI with a BRC4-inspired interface. When installed with the `[full]` extra, launch the Web UI with:
+
+```bash
+winxploit-web
+```
+
+The Web UI connects to the Winxploit REST API and provides a graphical interface for session management, module execution, credential browsing, and real-time event monitoring. By default it is served at `https://localhost:3443`.
 
 ---
 

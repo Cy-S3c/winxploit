@@ -42,6 +42,7 @@ from winxploit.transport.base import (
     TransportCapability,
     TransportConfig,
     TransportProtocol,
+    parse_exit_code_marker,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,21 @@ def _parse_lm_nt(ntlm_hash: str) -> tuple[str, str]:
         lm, nt = ntlm_hash.split(":", 1)
         return lm, nt
     return "aad3b435b51404eeaad3b435b51404ee", ntlm_hash
+
+
+def _build_process_command(command: str, output_path: str) -> str:
+    """Build the ``Win32_Process.Create`` command line that runs *command* and
+    captures its real exit code.
+
+    ``/V:ON`` enables delayed expansion so ``!ERRORLEVEL!`` is sampled after
+    *command* runs.  *command* is NOT wrapped in outer quotes so a *command*
+    containing a double-quote is not broken; ``/c`` consumes the whole line,
+    so the trailing ``& echo`` still runs.
+    """
+    return (
+        f"cmd.exe /Q /V:ON /c {command} 1> {output_path} 2>&1 & "
+        f"echo __WX_RC__!ERRORLEVEL!>> {output_path}"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -209,10 +225,14 @@ class WmiTransport(BaseTransport):
 
         elapsed = time.monotonic() - start
 
+        # Extract the real exit code from the __WX_RC__ marker appended by
+        # _wmi_exec.  Falls back to 0 (preserving pre-marker behaviour) when
+        # the marker is absent — e.g. targets where delayed expansion is off.
+        code, clean = parse_exit_code_marker(stdout)
         return CommandResult(
-            stdout=stdout,
+            stdout=clean,
             stderr="",
-            return_code=0,
+            return_code=code if code is not None else 0,
             execution_time=elapsed,
             transport_protocol=TransportProtocol.WMI,
         )
@@ -365,8 +385,10 @@ class WmiTransport(BaseTransport):
         output_file = _random_name(8) + ".tmp"
         output_path = f"C:\\Windows\\Temp\\{output_file}"
 
-        # Build the full command that redirects output.
-        full_cmd = f'cmd.exe /Q /c {command} 1> {output_path} 2>&1'
+        # Build the command line (see _build_process_command): redirects output
+        # and appends a __WX_RC__<code> marker for real-exit-code reporting.
+        # NOTE: validate on a live target before relying on this in production.
+        full_cmd = _build_process_command(command, output_path)
 
         # Call Win32_Process.Create
         win32_process, _ = self._wbem.GetObject("Win32_Process")

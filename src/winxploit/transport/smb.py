@@ -38,6 +38,7 @@ from winxploit.transport.base import (
     TransportCapability,
     TransportConfig,
     TransportProtocol,
+    parse_exit_code_marker,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,23 @@ def _parse_lm_nt(ntlm_hash: str) -> tuple[str, str]:
         return lm, nt
     # Only NT hash provided - fabricate empty LM
     return "aad3b435b51404eeaad3b435b51404ee", ntlm_hash
+
+
+def _build_service_command(command: str, output_filename: str) -> str:
+    """Build the smbexec service binPath that runs *command* and captures its
+    real exit code.
+
+    ``/V:ON`` enables delayed expansion so ``!ERRORLEVEL!`` reflects the value
+    *after* *command* runs.  *command* is NOT wrapped in outer quotes: ``/c``
+    consumes the whole remainder of the line, so the trailing ``& echo`` still
+    runs, and a *command* that itself contains a double-quote
+    (e.g. ``reg query "HKLM\\..."``) is not broken by an enclosing quote.
+    """
+    out = f"%SystemRoot%\\Temp\\{output_filename}"
+    return (
+        f"%COMSPEC% /Q /V:ON /c {command} > {out} 2>&1 & "
+        f"echo __WX_RC__!ERRORLEVEL!>> {out}"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -218,11 +236,15 @@ class SmbTransport(BaseTransport):
 
         elapsed = time.monotonic() - start
 
-        # smbexec merges stdout+stderr into one stream (2>&1)
+        # Extract the real exit code from the __WX_RC__ marker appended by
+        # _smbexec.  Falls back to 0 (preserving pre-marker behaviour) when
+        # the marker is absent — e.g. older deployments or targets where
+        # delayed expansion is disabled.
+        code, clean = parse_exit_code_marker(stdout)
         return CommandResult(
-            stdout=stdout,
+            stdout=clean,
             stderr="",
-            return_code=0,
+            return_code=code if code is not None else 0,
             execution_time=elapsed,
             transport_protocol=TransportProtocol.SMB,
         )
@@ -446,12 +468,11 @@ class SmbTransport(BaseTransport):
 
         # Full path on the remote FS where output is written.
 
-        # Build the service binary command.
-        # %COMSPEC% resolves to cmd.exe on any Windows box.
-        bin_path = (
-            f"%COMSPEC% /Q /c {command} > "
-            f"%SystemRoot%\\Temp\\{output_filename} 2>&1"
-        )
+        # Build the service binPath (see _build_service_command): runs the
+        # command, redirects output, and appends a __WX_RC__<code> marker so
+        # execute() can report the real exit code. Validate the marker on a
+        # live target before relying on exit codes in production engagements.
+        bin_path = _build_service_command(command, output_filename)
 
         try:
             # 1. Create the service.

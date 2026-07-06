@@ -21,6 +21,7 @@ Winxploit includes a built-in REST API and WebSocket server for programmatic acc
 | **Protocols** | REST (JSON) + WebSocket |
 | **Documentation** | Auto-generated OpenAPI/Swagger at `/docs` |
 | **TLS** | Self-signed certificate by default; custom cert supported |
+| **Web UI** | React-based frontend available via `winxploit-web` (v1.1.0+) |
 
 ---
 
@@ -587,6 +588,13 @@ asyncio.run(monitor())
 | `loot.collected` | New loot captured | `loot_id`, `type`, `description` |
 | `opsec.warning` | OPSEC threshold warning | `module`, `level`, `message` |
 | `opsec.artifact` | New artifact created | `artifact_id`, `type`, `path` |
+| `transport.connected` | Transport connection established | `session_id`, `transport`, `target` |
+| `transport.disconnected` | Transport connection lost | `session_id`, `reason` |
+| `transport.retry` | Transport retrying connection | `session_id`, `attempt`, `max_retries` |
+| `relay.started` | Relay server started | `listener_host`, `listener_port` |
+| `relay.captured` | NTLM hash captured | `source`, `hash_type`, `username` |
+| `relay.relayed` | Authentication relayed | `source`, `target`, `result` |
+| `report.generated` | Report generation completed | `report_id`, `format`, `path` |
 
 ### Event Payload Example
 
@@ -606,6 +614,36 @@ asyncio.run(monitor())
   }
 }
 ```
+
+---
+
+## Web UI
+
+*New in v1.1.0*
+
+Winxploit includes a React-based Web UI that connects to the REST API and provides a graphical interface for the framework. The Web UI is inspired by BRC4 (Brute Ratel C4) and provides real-time session management, module browsing, credential viewing, and live event streaming via WebSocket.
+
+### Starting the Web UI
+
+```bash
+# Start the Web UI (requires [full] install)
+winxploit-web
+
+# Or start with custom options
+winxploit-web --port 3443 --api-url https://localhost:8443 --api-key mysecretapikey123
+```
+
+The Web UI is served at `https://localhost:3443` by default and communicates with the Winxploit REST API backend.
+
+### Web UI Features
+
+- Real-time session list with status indicators
+- Module browser with search and filtering
+- Credential store viewer
+- Host and network map
+- Live event stream (WebSocket)
+- Report generation and download
+- OPSEC status dashboard
 
 ---
 

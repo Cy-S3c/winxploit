@@ -76,8 +76,10 @@ def _get_registry() -> Any:
 
 def _module_to_list_item(mod: Any) -> dict[str, Any]:
     """Convert a BaseModule instance to a list-item dict."""
+    name = getattr(mod, "name", "")
     return {
-        "name": getattr(mod, "name", ""),
+        "name": name,
+        "path": name,
         "description": getattr(mod, "description", ""),
         "opsec_rating": getattr(mod, "opsec_rating", ""),
         "reliability": getattr(mod, "reliability", ""),
@@ -99,8 +101,10 @@ def _module_to_info(mod: Any) -> dict[str, Any]:
             "choices": opt.choices,
         })
 
+    name = getattr(mod, "name", "")
     return {
-        "name": getattr(mod, "name", ""),
+        "name": name,
+        "path": name,
         "description": getattr(mod, "description", ""),
         "authors": getattr(mod, "authors", []),
         "references": getattr(mod, "references", []),
@@ -118,18 +122,31 @@ def _module_to_info(mod: Any) -> dict[str, Any]:
 
 
 def _resolve_module(path: str) -> Any:
-    """Look up a module by path in the registry."""
+    """Look up a module by path in the registry and return an instance."""
     registry = _get_registry()
 
-    # The registry may support different lookup methods.
+    # Prefer get_instance() which returns an instantiated module.
     mod = None
-    if hasattr(registry, "get"):
-        mod = registry.get(path)
-    if mod is None and hasattr(registry, "get_module"):
-        mod = registry.get_module(path)
-    if mod is None and hasattr(registry, "__getitem__"):
-        with contextlib.suppress(KeyError, IndexError):
-            mod = registry[path]
+    if hasattr(registry, "get_instance"):
+        with contextlib.suppress(Exception):
+            mod = registry.get_instance(path)
+
+    # Fallback: get the class and instantiate it.
+    if mod is None:
+        cls = None
+        if hasattr(registry, "get"):
+            cls = registry.get(path)
+        if cls is None and hasattr(registry, "get_module"):
+            cls = registry.get_module(path)
+        if cls is None and hasattr(registry, "__getitem__"):
+            with contextlib.suppress(KeyError, IndexError):
+                cls = registry[path]
+        if cls is not None:
+            # If we got a class, instantiate it.
+            if isinstance(cls, type):
+                mod = cls()
+            else:
+                mod = cls
 
     if mod is None:
         raise HTTPException(
@@ -250,7 +267,7 @@ async def run_module(
             detail=f"Option validation failed: {'; '.join(errors)}",
         )
 
-    # Resolve session if needed.
+    # Resolve session.
     session = None
     if body.session_id is not None and _session_manager is not None:
         session = _session_manager.get(body.session_id)
@@ -259,6 +276,15 @@ async def run_module(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Session not found: {body.session_id}",
             )
+
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Session required. Modules need an active session to a target host. "
+                "Create a session first, then provide its ID via the session_id field."
+            ),
+        )
 
     # Publish start event.
     if _event_bus is not None:
@@ -348,6 +374,15 @@ async def check_module(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Session not found: {body.session_id}",
             )
+
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Session required. Modules need an active session to a target host. "
+                "Create a session first, then provide its ID via the session_id field."
+            ),
+        )
 
     try:
         check_result = await mod.check(session)

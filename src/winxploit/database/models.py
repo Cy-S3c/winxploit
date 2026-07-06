@@ -165,6 +165,8 @@ class Session(Base):
     user_context: Mapped[str | None] = mapped_column(String(255), nullable=True)
     integrity_level: Mapped[str | None] = mapped_column(String(32), nullable=True)
     privileges: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reconnect_hint: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active", index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, server_default=func.now()
@@ -226,6 +228,9 @@ class Credential(Base):
     verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     verified_protocols: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, default=list)
     admin_on_hosts: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, default=list)
+    parent_credential_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("credentials.id", ondelete="SET NULL"), nullable=True
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     tags: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, default=dict)
 

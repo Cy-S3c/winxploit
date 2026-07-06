@@ -205,6 +205,8 @@ To detach from the console without stopping the container: `Ctrl+P`, `Ctrl+Q`.
 | `WINXPLOIT_LOG_FILE` | `~/.winxploit/winxploit.log` | Log file path |
 | `WINXPLOIT_MODULE_PATH` | `/opt/winxploit/modules` | Additional module search path |
 | `WINXPLOIT_NO_COLOUR` | `false` | Disable colored output |
+| `WINXPLOIT_WEB_ENABLED` | `false` | Enable the React Web UI server |
+| `WINXPLOIT_WEB_PORT` | `3443` | Web UI server port |
 | `NEO4J_URI` | `bolt://neo4j:7687` | Neo4j connection URI |
 | `NEO4J_USER` | `neo4j` | Neo4j username |
 | `NEO4J_PASSWORD` | `bloodhound` | Neo4j password |
@@ -379,6 +381,34 @@ If port 8443 is already in use, change the port mapping in `docker-compose.yml` 
 ```bash
 WINXPLOIT_API_PORT=9443 docker compose up -d
 ```
+
+---
+
+## Web UI in Docker
+
+*New in v1.1.0*
+
+To enable the Web UI in Docker, add the Web UI environment variables and expose the Web UI port:
+
+```bash
+docker run -it --name winxploit \
+  -e WINXPLOIT_API_ENABLED=true \
+  -e WINXPLOIT_WEB_ENABLED=true \
+  -e WINXPLOIT_WEB_PORT=3443 \
+  -p 8443:8443 \
+  -p 3443:3443 \
+  winxploit:latest
+```
+
+In Docker Compose, add the Web UI port to the `ports` section of the winxploit service:
+
+```yaml
+ports:
+  - "8443:8443"
+  - "3443:3443"
+```
+
+Access the Web UI at `https://localhost:3443` after the container starts.
 
 ---
 

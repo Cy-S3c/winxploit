@@ -87,6 +87,7 @@ dev = [
 
 [project.scripts]
 winxploit = "winxploit.console.app:main"
+winxploit-web = "winxploit.web.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

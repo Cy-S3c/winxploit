@@ -71,6 +71,7 @@ class ModuleInfo(BaseModel):
     """Full metadata for a loaded module."""
 
     name: str
+    path: str = ""
     description: str
     authors: list[str] = []
     references: list[str] = []
@@ -90,6 +91,7 @@ class ModuleListItem(BaseModel):
     """Abbreviated module entry for listing endpoints."""
 
     name: str
+    path: str = ""
     description: str
     opsec_rating: str = ""
     reliability: str = ""
@@ -169,6 +171,8 @@ class SessionCreateRequest(BaseModel):
     password: str | None = None
     domain: str | None = None
     port: int | None = None
+    ssl: bool = False
+    ssl_verify: bool = False
     tags: list[str] = []
     auto_detect: bool = False
 

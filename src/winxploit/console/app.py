@@ -44,6 +44,7 @@ from winxploit.core.event_bus import EventBus
 from winxploit.core.exceptions import WinxploitError
 from winxploit.core.module_loader import ModuleLoader
 from winxploit.core.workspace import WorkspaceManager
+from winxploit.core.state_recorder import EngagementRecorder
 from winxploit.credentials.store import CredentialStore
 from winxploit.database.engine import DatabaseEngine
 from winxploit.session.manager import SessionManager
@@ -79,9 +80,10 @@ class WinxploitApp:
         self.event_bus: EventBus = EventBus()
         self.db: DatabaseEngine | None = None
         self.module_loader: ModuleLoader = ModuleLoader()
-        self.session_manager: SessionManager = SessionManager()
-        self.credential_store: CredentialStore = CredentialStore()
+        self.session_manager: SessionManager = SessionManager(event_bus=self.event_bus)
+        self.credential_store: CredentialStore = CredentialStore(event_bus=self.event_bus)
         self.workspace_manager: WorkspaceManager = WorkspaceManager()
+        self.recorder: EngagementRecorder | None = None
         self.console: WinxploitConsole | None = None
         self.output: ConsoleOutput = ConsoleOutput()
 
@@ -134,11 +136,51 @@ class WinxploitApp:
             self.db = DatabaseEngine.from_sqlite(db_path)
             await self.db.init()
             logger.info("Database initialised: %s", db_path)
+            # Wire session manager to DB and install engagement recorder
+            self.session_manager.set_db(self.db)
+            self.recorder = EngagementRecorder(self.db, self.event_bus)
+            self.recorder.install()
+            logger.info("EngagementRecorder installed.")
         except Exception as exc:
             logger.warning(
                 "Database initialisation failed (continuing without DB): %s", exc
             )
             self.db = None
+
+        # 4b. Warm-reload persisted credentials from workspace DB so a
+        #     restarted framework resumes with its full harvest immediately.
+        if self.db is not None:
+            try:
+                loaded = await self.credential_store.load_from_db(self.db)
+                logger.info("Warm-loaded %d credential(s) from workspace DB.", loaded)
+            except Exception as exc:
+                logger.warning(
+                    "Credential warm-reload failed (continuing without reload): %s", exc
+                )
+
+        # 4c. Restore reconnectable sessions from the previous run.  Must
+        #     happen after credential warm-reload (4b) so that credentials
+        #     are already in the store when the operator later calls reconnect.
+        if self.db is not None:
+            try:
+                reconn = await self.session_manager.restore_from_db(
+                    self.db, self.credential_store
+                )
+                if reconn:
+                    logger.info(
+                        "Found %d session(s) from previous run available for reconnect.",
+                        len(reconn),
+                    )
+                    ids = ", ".join(str(d["db_id"]) for d in reconn)
+                    self.output.status(
+                        f"[*] {len(reconn)} session(s) from a previous run can be "
+                        f"reconnected via 'sessions reconnect <id>'  (ids: {ids})."
+                    )
+            except Exception as exc:
+                logger.warning(
+                    "Session restore scan failed (continuing without prior sessions): %s",
+                    exc,
+                )
 
         # 5. Module loader -- discover built-in and custom modules
         try:
@@ -192,12 +234,23 @@ class WinxploitApp:
         """
         logger.info("Shutting down Winxploit framework...")
 
-        # 1. Session manager (closes sessions, stops health checks, cancels jobs)
+        # 1. Session manager (closes sessions, stops health checks, cancels jobs).
+        #    This publishes session.closed events, so the recorder must still be
+        #    subscribed here to persist them.
         try:
             await self.session_manager.shutdown()
             logger.info("Session manager shut down.")
         except Exception as exc:
             logger.warning("Session manager shutdown error: %s", exc)
+
+        # 1b. Uninstall the engagement recorder BEFORE the DB is disposed, so no
+        #     handler writes to a closed session.
+        if self.recorder is not None:
+            try:
+                self.recorder.uninstall()
+                logger.info("Engagement recorder uninstalled.")
+            except Exception as exc:
+                logger.warning("Recorder uninstall error: %s", exc)
 
         # 2. Database engine
         if self.db is not None:

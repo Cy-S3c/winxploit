@@ -70,7 +70,7 @@ _DEFAULT_CONFIG: dict[str, Any] = {
     "debug": False,
     "log_level": "info",
     "title": "Winxploit API",
-    "version": "0.1.0",
+    "version": "1.1.0",
     "description": (
         "REST API for the Winxploit Windows Privilege Escalation Framework. "
         "Provides programmatic access to modules, sessions, hosts, credentials, "
@@ -107,28 +107,35 @@ def _build_lifespan(config: dict[str, Any]):
         # -- Database --
         db_session_factory = None
         db_url = config.get("db_url")
-        if db_url:
-            try:
-                from sqlalchemy.ext.asyncio import (
-                    AsyncSession,
-                    async_sessionmaker,
-                    create_async_engine,
-                )
+        if not db_url:
+            # Default to SQLite in ~/.winxploit/default/
+            from pathlib import Path as _Path
+            _db_dir = _Path.home() / ".winxploit" / "default"
+            _db_dir.mkdir(parents=True, exist_ok=True)
+            db_url = f"sqlite+aiosqlite:///{_db_dir / 'winxploit.db'}"
+            logger.info("No database URL provided; defaulting to %s", db_url)
 
-                from winxploit.database.models import Base
+        try:
+            from sqlalchemy.ext.asyncio import (
+                AsyncSession,
+                async_sessionmaker,
+                create_async_engine,
+            )
 
-                engine = create_async_engine(db_url, echo=config.get("debug", False))
-                async with engine.begin() as conn:
-                    await conn.run_sync(Base.metadata.create_all)
+            from winxploit.database.models import Base
 
-                db_session_factory = async_sessionmaker(
-                    engine, class_=AsyncSession, expire_on_commit=False
-                )
-                _services["db_engine"] = engine
-                _services["db_session_factory"] = db_session_factory
-                logger.info("Database connected: %s", db_url)
-            except Exception as exc:
-                logger.error("Failed to connect database: %s", exc)
+            engine = create_async_engine(db_url, echo=config.get("debug", False))
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+
+            db_session_factory = async_sessionmaker(
+                engine, class_=AsyncSession, expire_on_commit=False
+            )
+            _services["db_engine"] = engine
+            _services["db_session_factory"] = db_session_factory
+            logger.info("Database connected: %s", db_url)
+        except Exception as exc:
+            logger.error("Failed to connect database: %s", exc)
 
         # -- Event bus --
         event_bus = None
@@ -152,6 +159,18 @@ def _build_lifespan(config: dict[str, Any]):
             logger.info("SessionManager initialised.")
         except ImportError:
             logger.warning("SessionManager not available.")
+
+        # -- Module loader / registry --
+        module_registry = None
+        try:
+            from winxploit.core.module_loader import ModuleLoader
+
+            module_registry = ModuleLoader()
+            builtin_count = module_registry.load_builtin_modules()
+            logger.info("ModuleLoader initialised (%d modules loaded).", builtin_count)
+            _services["module_registry"] = module_registry
+        except Exception as exc:
+            logger.warning("ModuleLoader not available: %s", exc)
 
         # -- API key manager --
         try:
@@ -193,6 +212,7 @@ def _build_lifespan(config: dict[str, Any]):
             db_session_factory=db_session_factory,
             session_manager=session_manager,
             event_bus=event_bus,
+            module_registry=module_registry,
         )
 
         logger.info("Winxploit API ready.")
@@ -227,11 +247,13 @@ def _inject_route_services(
     db_session_factory: Any = None,
     session_manager: Any = None,
     event_bus: Any = None,
+    module_registry: Any = None,
 ) -> None:
     """Push service dependencies into route modules."""
     try:
         from winxploit.api.routes.modules import set_module_services
         set_module_services(
+            registry=module_registry,
             session_manager=session_manager,
             event_bus=event_bus,
         )
@@ -471,17 +493,44 @@ def create_app(config: dict[str, Any] | None = None) -> FastAPI:
     @app.get("/api/v1/status", tags=["health"])
     async def api_status() -> dict[str, Any]:
         """Detailed API status endpoint."""
+        from winxploit.api.routes.workspaces import get_active_workspace
+
         session_mgr = _services.get("session_manager")
         ws_mgr = _services.get("ws_manager")
+        module_registry = _services.get("module_registry")
+
+        # Session counts
+        total_count = session_mgr.count if session_mgr else 0
+        active_count = len(session_mgr.active_sessions) if session_mgr else 0
+
+        # DB-backed counts
+        db_factory = _services.get("db_session_factory")
+        host_count = 0
+        cred_count = 0
+        if db_factory:
+            try:
+                from sqlalchemy import func, select
+                from winxploit.database.models import Credential, Host
+                async with db_factory() as db_session:
+                    host_count = (await db_session.execute(select(func.count(Host.id)))).scalar() or 0
+                    cred_count = (await db_session.execute(select(func.count(Credential.id)))).scalar() or 0
+            except Exception:
+                pass
 
         return {
             "status": "running",
             "version": merged_config["version"],
             "database_connected": "db_engine" in _services,
             "event_bus_active": "event_bus" in _services,
-            "session_count": session_mgr.count if session_mgr else 0,
-            "active_sessions": len(session_mgr.active_sessions) if session_mgr else 0,
+            "sessions": {"active": active_count, "total": total_count},
+            "session_count": total_count,
+            "active_sessions": active_count,
             "websocket_connections": ws_mgr.connection_count if ws_mgr else 0,
+            "workspace": get_active_workspace(),
+            "hosts": host_count,
+            "credentials": cred_count,
+            "modules": len(module_registry) if module_registry else 0,
+            "opsec_level": "STANDARD",
             "timestamp": datetime.now(UTC).isoformat(),
         }
 

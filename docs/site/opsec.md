@@ -339,6 +339,78 @@ winxploit -r engagement.rc
 
 ---
 
+## Defense Pre-Checks
+
+*New in v1.1.0*
+
+The defense pre-check system has been significantly expanded to provide comprehensive detection of security controls before module execution. Pre-checks are performed automatically based on the active OPSEC profile.
+
+### EDR Detection
+
+Winxploit now detects the following EDR/AV products by checking for running processes, services, and kernel drivers:
+
+| Product | Detection Method |
+|---|---|
+| **CrowdStrike Falcon** | CSFalconService, csagent.sys driver |
+| **SentinelOne** | SentinelAgent.exe, SentinelMonitor driver |
+| **Carbon Black** | CbDefense/CbResponse services, CbStream driver |
+| **Microsoft Defender for Endpoint** | MsSense.exe, SenseIR service |
+| **Windows Defender** | WinDefend service, MsMpEng.exe, real-time protection status |
+| **Sophos** | SavService, HitmanPro services |
+| **Symantec/Broadcom** | SepMasterService, ccSvcHst.exe |
+| **Cortex XDR** | CyveraService, traps process |
+
+### ASR Rule Checking
+
+Attack Surface Reduction (ASR) rules in Windows Defender can block common attack techniques. Winxploit enumerates active ASR rules and warns when a module's technique conflicts with an enabled rule:
+
+```bash
+[*] ASR Rules Detected:
+    [!] Block credential stealing from LSASS: ENABLED (Block)
+    [!] Block process creations from PSExec/WMI: ENABLED (Audit)
+    [!] Block executable content from email/webmail: ENABLED (Block)
+    [ ] Block Office applications from creating child processes: DISABLED
+```
+
+### AppLocker and WDAC Status
+
+The pre-check system identifies AppLocker and Windows Defender Application Control (WDAC) policies that may prevent payload execution:
+
+- **AppLocker**: Enumerates rules for EXE, DLL, Script, and MSI execution
+- **WDAC/Code Integrity**: Checks for UMCI (User Mode Code Integrity) and HVCI enforcement
+
+### Credential Guard and PPL Detection
+
+Before attempting LSASS-based credential extraction, Winxploit checks for:
+
+- **Credential Guard**: Virtualization-based security isolating LSASS secrets
+- **PPL (Protected Process Light)**: Kernel-level protection on the LSASS process
+- **RunAsPPL registry key**: Determines if LSASS runs as a protected process
+
+When PPL is detected, the pre-check recommends using `escalation/ppl/ppl_bypass` before credential harvesting.
+
+---
+
+## Multi-Locale Windows Support
+
+*New in v1.1.0*
+
+Winxploit modules now support multi-locale Windows installations. Command output parsing and privilege name matching work correctly on Windows systems configured in the following languages:
+
+| Language | Locale Code |
+|---|---|
+| English | en-US |
+| German | de-DE |
+| French | fr-FR |
+| Spanish | es-ES |
+| Japanese | ja-JP |
+| Italian | it-IT |
+| Portuguese | pt-BR |
+
+This means modules like `recon/privileges` correctly identify token privileges (e.g., `SeImpersonatePrivilege`) regardless of whether the target outputs localized privilege names. Service enumeration, scheduled task parsing, and registry queries also handle locale-specific output formats.
+
+---
+
 ## Custom OPSEC Rules
 
 Advanced operators can define custom OPSEC rules by creating a profile configuration:

@@ -71,26 +71,48 @@ def _get_manager() -> Any:
 # ---------------------------------------------------------------------------
 
 
+def _clean_transport(val: Any) -> str:
+    """Clean Python enum strings like 'TransportProtocol.WINRM' → 'winrm'."""
+    s = str(val or "")
+    if "." in s:
+        s = s.rsplit(".", 1)[-1]
+    return s.lower()
+
+
 def _session_to_dict(session: Any) -> dict[str, Any]:
     """Convert a Session object to a response dict."""
     created = getattr(session, "created_at", None)
     last = getattr(session, "last_active", None)
     sess_status = getattr(session, "status", None)
+    os_info = getattr(session, "os_info", {}) or {}
 
-    return {
+    created_str = created.isoformat() if isinstance(created, datetime) else str(created or "")
+    last_str = last.isoformat() if isinstance(last, datetime) else str(last or "")
+
+    result = {
         "id": getattr(session, "id", 0),
         "host": getattr(session, "host", ""),
-        "transport": str(getattr(session, "transport_protocol", getattr(session, "transport", ""))),
+        "transport": _clean_transport(getattr(session, "transport_protocol", getattr(session, "transport", ""))),
         "user_context": getattr(session, "user_context", ""),
         "integrity_level": getattr(session, "integrity_level", ""),
         "status": sess_status.value if hasattr(sess_status, "value") else str(sess_status or ""),
         "credential_id": getattr(session, "credential_id", None),
-        "created_at": created.isoformat() if isinstance(created, datetime) else str(created or ""),
-        "last_active": last.isoformat() if isinstance(last, datetime) else str(last or ""),
+        "created_at": created_str,
+        "last_active": last_str,
         "tags": getattr(session, "tags", []),
-        "os_info": getattr(session, "os_info", {}),
+        "os_info": os_info,
         "privileges": getattr(session, "privileges", []),
     }
+
+    # Frontend alias fields
+    result["hostname"] = result.get("host", "")
+    result["username"] = result.get("user_context", "")
+    result["os"] = os_info.get("name", "") if isinstance(os_info, dict) else str(os_info)
+    result["arch"] = os_info.get("architecture", "") if isinstance(os_info, dict) else ""
+    result["type"] = result.get("transport", "")
+    result["last_seen"] = result.get("last_active", result.get("created_at", ""))
+
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -200,6 +222,13 @@ async def create_session(
                 domain=body.domain or "",
             )
 
+        # Build config overrides for SSL settings.
+        config_overrides: dict[str, Any] = {}
+        if body.ssl:
+            config_overrides["ssl"] = True
+        if body.ssl_verify:
+            config_overrides["ssl_verify"] = True
+
         if body.auto_detect:
             session = await manager.create_session_auto(
                 host=body.host,
@@ -215,6 +244,7 @@ async def create_session(
                 port=body.port,
                 credential_id=body.credential_id,
                 tags=body.tags,
+                config_overrides=config_overrides if config_overrides else None,
             )
 
     except ImportError:

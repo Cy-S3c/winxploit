@@ -31,7 +31,7 @@ You will be greeted by the Winxploit banner and dropped into the interactive con
         Windows Privilege Escalation Framework
             D4RK V0RT3X | Hackchive Labs
 
-    [*] 150+ modules | 8 transports | OPSEC engine
+    [*] 160+ modules | 8 transports | OPSEC engine
     [*] Workspace: default
 
 winxploit >
@@ -106,7 +106,7 @@ The prompt always tells you:
 
 ## Workspaces
 
-Workspaces provide isolated environments for separate engagements. Each workspace maintains its own sessions, credentials, hosts, and loot.
+Workspaces provide fully isolated environments for separate engagements. Each workspace maintains its own sessions, credentials, hosts, loot, and artifacts. In v1.1.0, workspace isolation has been strengthened to ensure complete data separation between engagements, including OPSEC artifact tracking and report generation.
 
 ### Create a Workspace
 
@@ -341,11 +341,17 @@ Collected Loot:
 
 ---
 
+## Defense Pre-Checks
+
+Before running modules, Winxploit v1.1.0 can automatically perform defense pre-checks to detect security controls on the target. This includes identifying EDR products (CrowdStrike, SentinelOne, Carbon Black), checking ASR rules, AppLocker/WDAC policies, Credential Guard status, PPL protection, and Constrained Language Mode. These checks are integrated into the OPSEC engine and run automatically based on your OPSEC profile. See the [OPSEC Engine](opsec) page for details.
+
+---
+
 ## Next Steps
 
 - [Commands Reference](commands) -- Learn every available console command
 - [Transports](transports) -- Deep dive into transport protocols
-- [Modules](modules) -- Browse all 150+ modules
+- [Modules](modules) -- Browse all 160+ modules
 - [Attack Workflows](attack-workflows) -- Follow step-by-step attack chains
 - [OPSEC Engine](opsec) -- Configure operational security profiles
 

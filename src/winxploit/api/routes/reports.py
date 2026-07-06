@@ -288,6 +288,34 @@ def _generate_json_report(data: dict[str, Any], output_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
+@router.get(
+    "/",
+    summary="List generated reports",
+    dependencies=[Depends(require_scope("read"))],
+)
+async def list_reports(
+    key: APIKey = Depends(require_api_key),
+) -> list[dict[str, Any]]:
+    """List all previously generated reports."""
+    results: list[dict[str, Any]] = []
+    if not _reports_dir.is_dir():
+        return results
+    for f in sorted(_reports_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+        if f.is_file() and not f.name.endswith("_tmp.html"):
+            stat = f.stat()
+            report_id = f.stem
+            results.append({
+                "id": report_id,
+                "name": f.name,
+                "format": f.suffix.lstrip("."),
+                "path": str(f),
+                "status": "complete",
+                "size": stat.st_size,
+                "created_at": datetime.fromtimestamp(stat.st_mtime, tz=UTC).isoformat(),
+            })
+    return results
+
+
 @router.post(
     "/html",
     response_model=ReportResponse,

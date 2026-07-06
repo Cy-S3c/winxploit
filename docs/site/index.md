@@ -17,8 +17,8 @@ Built by **D4RK V0RT3X** | [Hackchive Labs](https://github.com/Cy-S3c/Winxploit)
 
 | Feature | Details |
 |---|---|
-| **Modules** | 150+ attack and enumeration modules |
-| **Categories** | 8 categories: Recon, Escalation, Credential Harvesting, Active Directory, Lateral Movement, Evasion, Persistence, Auxiliary |
+| **Modules** | 160+ attack and enumeration modules |
+| **Categories** | 10 categories: Recon, Escalation, Credential Harvesting, Active Directory, Lateral Movement, Evasion, Persistence, Relay, Payload, Auxiliary |
 | **Transports** | 8 protocols: SMB, WinRM, PSRP, WMI, SSH, DCOM, MSSQL, RDP |
 | **OPSEC Profiles** | 4 profiles: GHOST, PROFESSIONAL, AGGRESSIVE, CTF |
 | **OPSEC Engine** | 5 noise levels with artifact tracking and automatic cleanup |
@@ -27,6 +27,7 @@ Built by **D4RK V0RT3X** | [Hackchive Labs](https://github.com/Cy-S3c/Winxploit)
 | **REST API** | FastAPI-based REST + WebSocket API for integration and automation |
 | **Docker Support** | Full Docker Compose deployment with optional PostgreSQL and Neo4j |
 | **Reporting** | Export results in JSON, CSV, and HTML formats |
+| **Web UI** | React-based Web UI with BRC4-inspired interface (`winxploit-web`) |
 
 ---
 
@@ -90,9 +91,9 @@ For a complete walkthrough, see the [Getting Started](getting-started) guide.
 |---|---|
 | [Installation](installation) | Requirements, pip install, Docker setup, optional dependencies |
 | [Getting Started](getting-started) | First launch, CLI flags, workspaces, first connection and module |
-| [Commands](commands) | Full reference for all 23 console commands and aliases |
+| [Commands](commands) | Full reference for all 24 console commands and aliases |
 | [Transports](transports) | All 8 transport protocols, capabilities, authentication methods |
-| [Modules](modules) | Complete reference for 150+ modules across 8 categories |
+| [Modules](modules) | Complete reference for 160+ modules across 10 categories |
 | [OPSEC Engine](opsec) | OPSEC levels, profiles, artifact tracking, cleanup |
 | [Attack Workflows](attack-workflows) | Step-by-step attack chains for common engagement scenarios |
 | [REST API](api) | API endpoints, authentication, WebSocket streaming |

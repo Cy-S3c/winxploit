@@ -444,4 +444,56 @@ Use this flowchart to choose the right transport for your engagement:
 
 ---
 
+## Transport Resilience
+
+*New in v1.1.0*
+
+All transports now include built-in resilience patterns to handle unreliable network conditions and prevent target overload.
+
+### Retry with Exponential Backoff
+
+Transient connection failures are automatically retried with exponential backoff. By default, transports retry up to 3 times with increasing delays (1s, 2s, 4s). This is configurable per transport:
+
+```bash
+winxploit transport(winrm) > set RETRY_COUNT 5
+winxploit transport(winrm) > set RETRY_DELAY 2
+winxploit transport(winrm) > set RETRY_BACKOFF exponential
+```
+
+### Circuit Breaker
+
+If a transport connection fails repeatedly, the circuit breaker trips and temporarily prevents further connection attempts to the same target/port combination. This avoids flooding unresponsive targets and triggering lockout policies.
+
+| State | Description |
+|---|---|
+| **CLOSED** | Normal operation, requests flow through |
+| **OPEN** | Failures exceeded threshold, requests immediately fail for a cooldown period |
+| **HALF-OPEN** | After cooldown, a single probe request is sent to test recovery |
+
+The circuit breaker threshold and cooldown are configurable via global options:
+
+```bash
+winxploit > setg CIRCUIT_BREAKER_THRESHOLD 5
+winxploit > setg CIRCUIT_BREAKER_COOLDOWN 60
+```
+
+### Bulkhead (Concurrency Limiting)
+
+When targeting multiple hosts simultaneously (e.g., via RHOSTS with a CIDR range), the bulkhead pattern limits the number of concurrent connections to prevent resource exhaustion on both the attack platform and target network:
+
+```bash
+winxploit > setg MAX_CONCURRENT_CONNECTIONS 10
+```
+
+### Native SMB/WMI Transport
+
+In addition to the Impacket-based transports, v1.1.0 introduces native SMB and WMI transport implementations that reduce external dependencies and provide improved stability. These are selected automatically when Impacket is unavailable, or can be forced with:
+
+```bash
+winxploit transport(smb) > set TRANSPORT_IMPL native
+winxploit transport(wmi) > set TRANSPORT_IMPL native
+```
+
+---
+
 [Back to Home](./) | [Previous: Commands](commands) | [Next: Modules](modules)

@@ -194,7 +194,11 @@ async def activate_workspace(
                 source="api",
             )
 
-    return {"ok": True, "message": f"Switched workspace from '{old}' to '{name}'."}
+    return {
+        "ok": True,
+        "message": f"Switched workspace from '{old}' to '{name}'.",
+        "workspace": _workspace_to_dict(ws),
+    }
 
 
 @router.delete(

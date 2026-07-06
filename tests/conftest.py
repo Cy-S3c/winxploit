@@ -13,6 +13,7 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from winxploit.database.models import Base
+from winxploit.transport.base import CommandResult
 
 
 @pytest.fixture(scope="session")
@@ -92,7 +93,12 @@ def mock_session():
     session.transport = "smb"
     session.user_context = "CORP\\svc_web"
     session.integrity_level = "Medium"
-    session.execute.return_value = "NT AUTHORITY\\SYSTEM"
+    session.execute.return_value = CommandResult(
+        stdout="NT AUTHORITY\\SYSTEM",
+        stderr="",
+        return_code=0,
+        execution_time=0.0,
+    )
     session.upload.return_value = True
     session.download.return_value = True
     return session

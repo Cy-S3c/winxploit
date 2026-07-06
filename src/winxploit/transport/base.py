@@ -12,6 +12,7 @@ the shared data-classes used across the transport subsystem.
 
 from __future__ import annotations
 
+import re
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -401,3 +402,50 @@ class BaseTransport(ABC):
             f"host={host} "
             f"connected={self._connected}>"
         )
+
+
+# ---------------------------------------------------------------------------
+# Exit-code marker helper
+# ---------------------------------------------------------------------------
+
+def parse_exit_code_marker(
+    output: str, marker: str = "__WX_RC__"
+) -> tuple[int | None, str]:
+    """Scan *output* for the LAST ``{marker}<N>`` sentinel line.
+
+    The SMB and WMI transports append a line of the form::
+
+        __WX_RC__<exit_code>
+
+    to the remote output file so the transport can distinguish a genuine
+    success (exit code 0) from a failure without requiring a live Windows
+    target for unit tests.
+
+    The marker line **and** the single preceding newline are stripped from
+    the returned stdout so callers see clean command output.
+
+    Parameters
+    ----------
+    output:
+        Raw text received from the remote output file.
+    marker:
+        Sentinel prefix; defaults to ``__WX_RC__``.
+
+    Returns
+    -------
+    tuple[int | None, str]
+        ``(code, cleaned_stdout)`` when the marker is found;
+        ``(None, output)`` (unchanged) when it is absent — the caller
+        should fall back to ``return_code=0`` to preserve backward
+        compatibility.
+    """
+    pattern = re.compile(
+        rf"(?:\r?\n)?{re.escape(marker)}(-?\d+)[ \t]*(?:\r?\n|$)"
+    )
+    matches = list(pattern.finditer(output))
+    if not matches:
+        return None, output
+    last = matches[-1]
+    code = int(last.group(1))
+    cleaned = output[: last.start()] + output[last.end() :]
+    return code, cleaned
